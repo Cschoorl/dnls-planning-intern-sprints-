@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-team-code",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (body: unknown, status = 200) =>
@@ -54,12 +54,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
 
-  // Alleen teamleden: de aanroeper moet ingelogd zijn en in public.members staan.
+  // Alleen wie de teamcode heeft: de database controleert de meegestuurde code (public.has_access).
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    global: { headers: { "x-team-code": req.headers.get("x-team-code") ?? "" } },
   });
-  const { data: member, error: memberError } = await supabase.rpc("is_member");
-  if (memberError || member !== true) return reply({ error: "not_granted" }, 403);
+  const { data: allowed, error: accessError } = await supabase.rpc("has_access");
+  if (accessError || allowed !== true) return reply({ error: "not_granted" }, 403);
 
   let messages: Turn[] | null = null;
   try {

@@ -4,7 +4,22 @@ Intern sprintbord voor het team: taken per sprint, eigenaar en status, een agend
 
 **Link:** https://cschoorl.github.io/dnls-planning-intern-sprints-/
 
-De pagina is één statisch bestand (`index.html`) op GitHub Pages. Alle gegevens staan in Supabase, achter inloggen. In deze repository staat geen planning, geen taak en geen klantinformatie.
+De pagina is één statisch bestand (`index.html`) op GitHub Pages. Alle gegevens staan in Supabase, achter een gedeelde teamcode. In deze repository staat geen planning, geen taak en geen klantinformatie.
+
+## Toegang
+
+Er zijn geen accounts. Iedereen vult één keer per apparaat dezelfde teamcode in; daarna onthoudt de browser hem. Zonder de juiste code geeft de database niets terug en neemt hij niets aan.
+
+- **Delen:** stuur een collega de link met `#code=<teamcode>` erachter. De code wordt dan vanzelf ingevuld en verdwijnt uit de adresbalk. Deel zo'n link alleen met het team: wie de code heeft, kan alles lezen en wijzigen.
+- **Code wijzigen** (bijvoorbeeld als hij is uitgelekt): draai dit in Supabase > SQL Editor. Iedereen moet daarna de nieuwe code invullen.
+
+  ```sql
+  update public.access
+  set code_hash = encode(sha256(convert_to('NIEUWE-LANGE-CODE', 'UTF8')), 'hex');
+  ```
+
+  Kies een lange, willekeurige code. Er zit geen rem op het aantal pogingen, dus een korte code is te raden.
+- **Uitloggen** rechtsboven wist de code op dat apparaat.
 
 ## Hoe het in elkaar zit
 
@@ -12,28 +27,30 @@ De pagina is één statisch bestand (`index.html`) op GitHub Pages. Alle gegeven
 |---|---|---|
 | Pagina | `index.html` | Bord, agenda, taakvenster en chat. Geen build-stap. |
 | Koppeling | `config.js` | Supabase-URL en de publieke sleutel. |
-| Database | `supabase/schema.sql` | Tabellen `members`, `sprints`, `events`, `tasks`, toegangsregels en realtime. |
+| Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `access` en de toegangsregels. |
 | Assistent | `supabase/functions/planner/` | Edge Function die Claude aanroept. De API-sleutel staat alleen daar. |
-| Startgegevens | `private/seed.sql` | Niet in git. Staat lokaal bij Caesar. |
+| Startgegevens | `private/` | Niet in git. Staat lokaal bij Caesar, samen met de teamcode. |
 
-Toegang werkt in twee lagen. Je moet ingelogd zijn, en je e-mailadres moet in de tabel `members` staan. Wie niet in die tabel staat, ziet niets, ook niet met een geldig account.
+De pagina stuurt de teamcode bij elk verzoek mee als header `x-team-code`. De database vergelijkt de hash ervan met de tabel `access` (functie `has_access()`), en elke tabel laat alleen rijen door als dat klopt. Wijzigingen van anderen komen binnen via een seintje over Supabase Realtime, waarna de pagina de tabel opnieuw ophaalt.
 
-## Eenmalig instellen
+## Opnieuw opzetten
 
-1. **Schema.** Open het Supabase-project, ga naar SQL Editor en draai `supabase/schema.sql`.
-2. **Startgegevens.** Vul in `private/seed.sql` de e-mailadressen van het team in en draai het bestand in de SQL Editor. Daarmee staan de sprints, de momenten en alle taken erin.
-3. **Accounts.** Ga naar Authentication > Users en maak per teamlid een gebruiker aan met hetzelfde e-mailadres als in stap 2, met een wachtwoord. Zet daarna onder Authentication > Sign In / Providers het aanmelden van nieuwe gebruikers uit.
-4. **Koppelen.** Zet in `config.js` de Project URL en de anon (publishable) key uit Project Settings > API. Commit en push. Na een minuut werkt de link hierboven.
-5. **Assistent planner (optioneel).** Dit kost API-tegoed bij Anthropic.
+De live database is al ingericht. Voor een nieuw Supabase-project:
 
-   ```sh
-   supabase login
-   supabase link --project-ref <project-ref>
-   supabase secrets set ANTHROPIC_API_KEY=<sleutel>
-   supabase functions deploy planner
-   ```
+1. Draai `private/setup.sql` in de SQL Editor. Dat bevat het schema, de teamcode en alle gegevens. Zonder dat bestand: draai `supabase/schema.sql` en stel daarna een code in met het voorbeeld onderaan dat bestand.
+2. Zet in `config.js` de Project URL en de publishable key. Commit en push.
 
-   Zet daarna `assistant: true` in `config.js` en push.
+## Assistent planner aanzetten (optioneel)
+
+Dit kost API-tegoed bij Anthropic.
+
+```sh
+npx supabase link --project-ref <project-ref>
+npx supabase secrets set ANTHROPIC_API_KEY=<sleutel>
+npx supabase functions deploy planner --no-verify-jwt
+```
+
+Zet daarna `assistant: true` in `config.js` en push. De functie controleert zelf de teamcode, daarom staat de JWT-controle uit.
 
 ## Dagelijks gebruik
 
@@ -42,7 +59,7 @@ Toegang werkt in twee lagen. Je moet ingelogd zijn, en je e-mailadres moet in de
 - **Sprint aanpassen:** "Sprint bewerken" rechtsboven de sprinttitel.
 - **Assistent planner:** knop rechtsonder. Beschrijf wat er verandert; de wijzigingen worden toegepast en zijn per antwoord terug te draaien.
 
-Een teamlid toevoegen: een rij in `members` (e-mailadres, korte id, naam) en een gebruiker onder Authentication.
+Een naam toevoegen aan het toewijsmenu: een rij in de tabel `team` (korte id, naam, volgorde).
 
 ## Lokaal draaien
 
@@ -54,5 +71,5 @@ Open daarna http://localhost:8000. De pagina praat met dezelfde Supabase-databas
 
 ## Wat niet in git hoort
 
-- De map `private/` (startgegevens en de oude artifact-versie).
+- De map `private/` (startgegevens, de teamcode en de oude artifact-versie).
 - De `service_role` key van Supabase en de Anthropic API-sleutel. De anon key in `config.js` mag wel publiek zijn; de gegevens zijn afgeschermd met row level security.

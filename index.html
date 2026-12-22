@@ -244,18 +244,16 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
     <h1>DNLS Sprintbord</h1>
     <p id="gate-msg" role="status"></p>
     <form id="login" hidden>
-      <label for="login-email"><span class="lbl">E-mailadres</span><input type="text" id="login-email" inputmode="email" autocomplete="username" required></label>
-      <label for="login-pass"><span class="lbl">Wachtwoord</span><input type="password" id="login-pass" autocomplete="current-password" required></label>
-      <button type="submit" class="btn primary" id="login-go">Inloggen</button>
+      <label for="login-code"><span class="lbl">Teamcode</span><input type="password" id="login-code" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primary" id="login-go">Openen</button>
     </form>
-    <button type="button" class="btn" id="gate-out" hidden>Uitloggen</button>
   </div>
 </div>
 <div class="wrap" id="app" hidden>
   <header class="top">
     <h1 class="brand">DNLS Sprintbord</h1>
     <nav class="tabs" id="tabs" aria-label="Weergave"></nav>
-    <button type="button" class="link" id="logout">Uitloggen</button>
+    <button type="button" class="link" id="logout" title="Teamcode op dit apparaat vergeten">Uitloggen</button>
   </header>
   <div class="strip" id="strip"></div>
   <section class="head" id="head"></section>
@@ -284,7 +282,7 @@ const KINDS = { link: "Deadline · link sturen", demo: "Met DNLS", feedback: "De
 const MONTHS_FULL = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Juli", "Augustus", "September", "Oktober", "November", "December"];
 const TRACKS = { design: "Design", dev: "Ontwikkeling", data: "Data", dnls: "Nodig van DNLS", overig: "Overig" };
 const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
-let PEOPLE = {}; // id -> naam, uit de tabel members
+let PEOPLE = {}; // id -> naam, uit de tabel team
 const VIEWS = { bord: "Bord", agenda: "Agenda" };
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
@@ -850,14 +848,14 @@ function subscribe(name, map, after) {
   }, () => { clearTimeout(timer); load[name] = "error"; render(); });
 }
 
-/* Opslag: Supabase-tabellen achter dezelfde kleine interface (doc/collection/watch). Veldnamen in de pagina links, kolommen rechts. */
+/* Opslag: Supabase-tabellen achter een kleine interface (doc/collection/watch). Veldnamen in de pagina links, kolommen rechts. */
 const FIELDS = {
   tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", order: "sort_order" },
   sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar" },
   events: { d: "day", k: "kind", t: "title", s: "detail" }
 };
-function makeStore(client) {
-  const cache = {};
+function makeStore(client, room) {
+  const cache = {}, timers = {};
   const toRow = (name, data) => { const r = {}; for (const k in data) if (FIELDS[name][k]) r[FIELDS[name][k]] = data[k]; return r; };
   const fromRow = (name, row) => { const d = {}; for (const k in FIELDS[name]) d[k] = row[FIELDS[name][k]]; return d; };
   const emit = name => { const c = cache[name]; if (c) for (const fn of c.subs) fn(c.rows, c.ready); };
@@ -869,18 +867,21 @@ function makeStore(client) {
     emit(name);
   }
   const quiet = name => reload(name).catch(() => {});
+  const soon = name => { clearTimeout(timers[name]); timers[name] = setTimeout(() => quiet(name), 250); };
   const fail = (name, e) => {
     quiet(name); // zet de lokale stand terug naar wat er echt staat
     throw { code: e.code === "42501" || e.code === "PGRST301" ? "invalid_argument" : "unavailable", message: e.message };
   };
+  /* Live bijwerken: wie iets wijzigt, stuurt een seintje naar de anderen, en die halen de tabel opnieuw op.
+     Het kanaal is afgeleid van de teamcode; in het seintje staat alleen de naam van de tabel. */
+  const chan = client.channel("bord-" + room, { config: { broadcast: { self: false } } });
+  chan.on("broadcast", { event: "changed" }, msg => { const t = msg && msg.payload && msg.payload.t; if (cache[t] && cache[t].ready) soon(t); })
+    .subscribe(status => { if (status === "SUBSCRIBED") for (const name in cache) if (cache[name].ready) soon(name); });
+  const ping = name => { try { Promise.resolve(chan.send({ type: "broadcast", event: "changed", payload: { t: name } })).catch(() => {}); } catch (e) {} };
   function watch(name, cb, onErr) {
     const c = cache[name] = cache[name] || { rows: new Map(), subs: new Set(), ready: false };
     c.subs.add(cb);
     reload(name).catch(onErr);
-    client.channel("rt-" + name).on("postgres_changes", { event: "*", schema: "public", table: name }, p => {
-      if (p.eventType === "DELETE") c.rows.delete(p.old.id); else c.rows.set(p.new.id, fromRow(name, p.new));
-      emit(name);
-    }).subscribe(status => { if (status === "SUBSCRIBED" && c.ready) quiet(name); });
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) for (const name in cache) if (cache[name].ready) quiet(name); });
   const local = (name, fn) => { const c = cache[name]; if (c) { fn(c.rows); emit(name); } };
@@ -890,16 +891,19 @@ function makeStore(client) {
       local(name, rows => rows.set(id, copy(data)));
       const { error } = await client.from(name).upsert(Object.assign({ id }, toRow(name, data)));
       if (error) fail(name, error);
+      ping(name);
     },
     async update(patch) {
       local(name, rows => rows.set(id, Object.assign({}, rows.get(id), copy(patch))));
       const { error } = await client.from(name).update(toRow(name, patch)).eq("id", id);
       if (error) fail(name, error);
+      ping(name);
     },
     async delete() {
       local(name, rows => rows.delete(id));
       const { error } = await client.from(name).delete().eq("id", id);
       if (error) fail(name, error);
+      ping(name);
     }
   });
   return {
@@ -909,44 +913,69 @@ function makeStore(client) {
   };
 }
 
-/* Toegang: inloggen met e-mail en wachtwoord. Alleen wie in de tabel members staat, krijgt gegevens te zien. */
+/* Toegang: één gedeelde teamcode. De pagina stuurt hem bij elk verzoek mee; de database controleert hem (supabase/schema.sql).
+   De code wordt op dit apparaat onthouden. Een link met #code=... erachter vult hem vanzelf in. */
+const DB_DOWN = "De database is niet bereikbaar of nog niet ingericht. Probeer het zo opnieuw.";
 function gate(kind, msg) {
   $("app").hidden = true; $("gate").hidden = false;
   $("gate-msg").textContent = msg;
-  $("login").hidden = kind !== "login"; $("gate-out").hidden = kind !== "denied";
+  $("login").hidden = kind !== "login";
 }
-async function start() {
-  const { data: members, error } = await sb.from("members").select("slug,name,sort").order("sort");
-  if (error) { gate("error", "De database is niet bereikbaar of nog niet ingericht. Controleer config.js en draai supabase/schema.sql."); return; }
-  if (!members.length) { gate("denied", "Je bent ingelogd, maar dit e-mailadres staat niet in de teamlijst. Vraag een teamlid om je toe te voegen."); return; }
-  PEOPLE = Object.fromEntries(members.map(m => [m.slug, m.name]));
+async function roomOf(code) {
+  if (!window.crypto || !crypto.subtle) return "open";
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("bord:" + code));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+async function tryCode(code) {
+  sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { "x-team-code": code } }
+  });
+  const { data, error } = await sb.rpc("has_access");
+  return error ? "error" : data === true ? "ok" : "wrong";
+}
+async function start(code) {
+  const { data: team, error } = await sb.from("team").select("slug,name,sort").order("sort");
+  if (error) { gate("error", DB_DOWN); return; }
+  PEOPLE = Object.fromEntries((team || []).map(m => [m.slug, m.name]));
   $("gate").hidden = true; $("app").hidden = false;
-  db = makeStore(sb);
+  db = makeStore(sb, await roomOf(code));
   subscribe("sprints", sprintDocs, rebuildSprints);
   subscribe("events", eventDocs, rebuildEvents);
   subscribe("tasks", tasks);
   sample = !!CFG.assistant; $("fab").hidden = !sample;
   render();
 }
+async function enter(code, remembered) {
+  const res = await tryCode(code);
+  if (res === "ok") { lsSet("dnls.code", code); start(code); return; }
+  if (res === "error") { gate(remembered ? "error" : "login", DB_DOWN); return; }
+  try { localStorage.removeItem("dnls.code"); } catch (e) {}
+  gate("login", remembered ? "De teamcode is gewijzigd. Vul de nieuwe code in." : "Die code klopt niet. Controleer hem en probeer het opnieuw.");
+}
 $("login").addEventListener("submit", async e => {
   e.preventDefault();
+  const code = $("login-code").value.trim(); if (!code) return;
   $("login-go").disabled = true;
-  const { error } = await sb.auth.signInWithPassword({ email: $("login-email").value.trim(), password: $("login-pass").value });
+  await enter(code, false);
   $("login-go").disabled = false;
-  if (error) { $("gate-msg").textContent = "Inloggen is niet gelukt. Controleer je e-mailadres en wachtwoord."; return; }
-  start();
 });
-const signOut = async () => { try { await sb.auth.signOut(); } catch (e) {} location.reload(); };
-$("logout").addEventListener("click", signOut);
-$("gate-out").addEventListener("click", signOut);
+$("logout").addEventListener("click", () => { try { localStorage.removeItem("dnls.code"); } catch (e) {} location.reload(); });
 (async () => {
   if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.supabase) {
     gate("setup", "Dit bord is nog niet gekoppeld aan een database. Vul config.js in; de stappen staan in de README.");
     return;
   }
-  sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
-  const { data } = await sb.auth.getSession();
-  if (data && data.session) start(); else gate("login", "Log in met het account dat voor jou is aangemaakt.");
+  let code = "";
+  const m = /^#code=(.+)$/.exec(location.hash);
+  if (m) {
+    try { code = decodeURIComponent(m[1]).trim(); } catch (e) {}
+    history.replaceState(null, "", location.pathname + location.search); // haal de code uit de adresbalk
+  }
+  const stored = lsGet("dnls.code", "");
+  if (code) enter(code, false);
+  else if (stored) enter(stored, true);
+  else gate("login", "Vul de teamcode in. Dat hoeft maar één keer op dit apparaat.");
 })();
 </script>
 </body>

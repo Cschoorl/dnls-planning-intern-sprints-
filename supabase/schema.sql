@@ -1,15 +1,27 @@
--- Sprintbord: tabellen, toegang en realtime.
--- Draai dit één keer in Supabase > SQL Editor. Het script is herhaalbaar.
+-- Sprintbord: tabellen en toegang.
+-- Draai dit in Supabase > SQL Editor. Het script is herhaalbaar.
+--
+-- Toegang werkt met één gedeelde teamcode. De pagina stuurt de code mee als header
+-- "x-team-code"; de database vergelijkt de hash ervan met public.access. Zonder de
+-- juiste code is geen enkele rij leesbaar of schrijfbaar.
 
--- Teamleden. Alleen wie hier met zijn e-mailadres in staat, kan gegevens lezen en wijzigen.
-create table if not exists public.members (
-  email text primary key,
-  slug  text not null unique,          -- korte id die bij een taak als eigenaar wordt opgeslagen, bijvoorbeeld "max"
-  name  text not null,
-  sort  int  not null default 0
+-- Opruimen van de eerdere opzet met persoonlijke accounts.
+drop policy if exists members_read on public.members;
+drop policy if exists sprints_team on public.sprints;
+drop policy if exists events_team on public.events;
+drop policy if exists tasks_team on public.tasks;
+drop function if exists public.is_member();
+drop table if exists public.members;
+
+-- De hash van de teamcode. Eén rij; niet bereikbaar via de API.
+create table if not exists public.access (
+  id        int primary key default 1 check (id = 1),
+  code_hash text not null
 );
+alter table public.access enable row level security;
+revoke all on public.access from anon, authenticated;
 
-create or replace function public.is_member()
+create or replace function public.has_access()
 returns boolean
 language sql
 stable
@@ -17,12 +29,20 @@ security definer
 set search_path = public
 as $$
   select exists (
-    select 1 from public.members
-    where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    select 1 from public.access a
+    where a.code_hash = encode(sha256(convert_to(coalesce(
+      nullif(current_setting('request.headers', true), '')::json ->> 'x-team-code', ''), 'UTF8')), 'hex')
   );
 $$;
-revoke all on function public.is_member() from public, anon;
-grant execute on function public.is_member() to authenticated;
+revoke all on function public.has_access() from public;
+grant execute on function public.has_access() to anon, authenticated;
+
+-- Namen in het toewijsmenu.
+create table if not exists public.team (
+  slug text primary key,               -- korte id die bij een taak als eigenaar wordt opgeslagen
+  name text not null,
+  sort int  not null default 0
+);
 
 create table if not exists public.sprints (
   id         text primary key,
@@ -49,7 +69,7 @@ create table if not exists public.tasks (
   sprint     text not null,
   track      text not null default 'overig',
   status     text not null default 'todo' check (status in ('todo', 'doing', 'review', 'done')),
-  owner      text not null default '',  -- members.slug, of leeg
+  owner      text not null default '',  -- team.slug, of leeg
   subs       jsonb not null default '[]'::jsonb,
   notes      text not null default '',
   added      boolean not null default false,
@@ -69,38 +89,32 @@ drop trigger if exists tasks_touch on public.tasks;
 create trigger tasks_touch before update on public.tasks
   for each row execute function public.touch_updated_at();
 
--- Row level security: niets is leesbaar zonder login én lidmaatschap.
-alter table public.members enable row level security;
+-- Row level security: alles loopt via de teamcode.
+alter table public.team    enable row level security;
 alter table public.sprints enable row level security;
 alter table public.events  enable row level security;
 alter table public.tasks   enable row level security;
 
-drop policy if exists members_read on public.members;
-create policy members_read on public.members
-  for select to authenticated using (public.is_member());
+drop policy if exists team_code on public.team;
+create policy team_code on public.team
+  for select to anon, authenticated using ((select public.has_access()));
 
-drop policy if exists sprints_team on public.sprints;
-create policy sprints_team on public.sprints
-  for all to authenticated using (public.is_member()) with check (public.is_member());
+drop policy if exists sprints_code on public.sprints;
+create policy sprints_code on public.sprints
+  for all to anon, authenticated
+  using ((select public.has_access())) with check ((select public.has_access()));
 
-drop policy if exists events_team on public.events;
-create policy events_team on public.events
-  for all to authenticated using (public.is_member()) with check (public.is_member());
+drop policy if exists events_code on public.events;
+create policy events_code on public.events
+  for all to anon, authenticated
+  using ((select public.has_access())) with check ((select public.has_access()));
 
-drop policy if exists tasks_team on public.tasks;
-create policy tasks_team on public.tasks
-  for all to authenticated using (public.is_member()) with check (public.is_member());
+drop policy if exists tasks_code on public.tasks;
+create policy tasks_code on public.tasks
+  for all to anon, authenticated
+  using ((select public.has_access())) with check ((select public.has_access()));
 
--- Realtime, zodat wijzigingen van de een direct bij de ander verschijnen.
-do $$
-declare t text;
-begin
-  foreach t in array array['tasks', 'sprints', 'events'] loop
-    if not exists (
-      select 1 from pg_publication_tables
-      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
-    ) then
-      execute format('alter publication supabase_realtime add table public.%I', t);
-    end if;
-  end loop;
-end $$;
+-- De teamcode instellen of wijzigen (vervang de tekst tussen de aanhalingstekens):
+--   insert into public.access (id, code_hash)
+--   values (1, encode(sha256(convert_to('KIES-EEN-LANGE-CODE', 'UTF8')), 'hex'))
+--   on conflict (id) do update set code_hash = excluded.code_hash;
