@@ -1,0 +1,6 @@
+# Planning en taken van de klant horen niet in een publieke repository.
+private/
+.DS_Store
+supabase/.temp/
+.env
+.env.*

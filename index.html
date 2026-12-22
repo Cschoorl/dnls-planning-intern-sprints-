@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>DNLS Sprintbord</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=Open+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+html { color-scheme: light; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+
+/* Layout: werkbalk, sprintstrook, compacte sprintkop met uitklapbare details, dan het werk in kolommen. Assistent als zijpaneel rechts. */
+:root {
+  --bg: #f7fafb; --surface: #ffffff; --sunk: #ecf5f8; --line: #cfdde2;
+  --ink: #101010; --muted: #4d5557; --accent: #ff713e; --accent-ink: #101010; --accent-soft: #ffe6dc; --accent-text: #b8431a;
+  --design: #7a4fc4; --design-soft: #ece4fa;
+  --dev: #1f6fc2; --dev-soft: #dfecfa;
+  --data: #a2680a; --data-soft: #f7ebd2;
+  --dnls: #b83a5e; --dnls-soft: #fae1e8;
+  --overig: #5d6b67; --overig-soft: #e4e9e7;
+  --ok: #23804a; --warn: #a2680a; --danger: #b3312b;
+  --p0: #7a4fc4; --p1: #2f6fcf; --p2: #1f8a5f; --on-person: #ffffff;
+  --shadow-lg: 0 8px 28px rgba(20,32,29,.14);
+  --display: "Rubik", "Open Sans", system-ui, sans-serif;
+  --body: "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161a1b; --surface: #20282b; --sunk: #1b2123; --line: #3a464a;
+  --ink: #f1f4f5; --muted: #b3bfc3; --accent: #ff713e; --accent-ink: #101010; --accent-soft: #4a2a1d; --accent-text: #ff9a75;
+  --design: #b99af0; --design-soft: #2b2145;
+  --dev: #7fb6f2; --dev-soft: #172c45;
+  --data: #e3b055; --data-soft: #3a2c10;
+  --dnls: #f08aa8; --dnls-soft: #421a27;
+  --overig: #97a6a1; --overig-soft: #26302d;
+  --ok: #5fcc8c; --warn: #e3b055; --danger: #f0827c;
+  --p0: #b99af0; --p1: #74a8f5; --p2: #5ccb9b; --on-person: #10201c;
+  --shadow-lg: 0 8px 28px rgba(0,0,0,.55);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161a1b; --surface: #20282b; --sunk: #1b2123; --line: #3a464a;
+  --ink: #f1f4f5; --muted: #b3bfc3; --accent: #ff713e; --accent-ink: #101010; --accent-soft: #4a2a1d; --accent-text: #ff9a75;
+  --design: #b99af0; --design-soft: #2b2145;
+  --dev: #7fb6f2; --dev-soft: #172c45;
+  --data: #e3b055; --data-soft: #3a2c10;
+  --dnls: #f08aa8; --dnls-soft: #421a27;
+  --overig: #97a6a1; --overig-soft: #26302d;
+  --ok: #5fcc8c; --warn: #e3b055; --danger: #f0827c;
+  --p0: #b99af0; --p1: #74a8f5; --p2: #5ccb9b; --on-person: #10201c;
+  --shadow-lg: 0 8px 28px rgba(0,0,0,.55);
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 18px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1180px) { body.chat-open .wrap { margin-right: 400px; } }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.brand { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -.01em; margin: 0; }
+.tabs { display: flex; gap: 2px; background: var(--sunk); padding: 3px; border-radius: 9px; margin-left: auto; flex-wrap: wrap; }
+.tabs button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; font-weight: 500; color: var(--muted); }
+.tabs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
+@media (max-width: 560px) { .tabs { margin-left: 0; } }
+
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(174px, 1fr); gap: 10px; overflow-x: auto; padding: 2px 2px 6px; }
+.sp { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px 13px 13px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sp:hover { border-color: var(--muted); }
+.sp.past { background: var(--sunk); }
+.sp[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--surface); }
+.sp-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.state { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; color: var(--muted); background: var(--sunk); }
+.sp.past .state { background: var(--surface); }
+.state.now { background: var(--accent); color: var(--accent-ink); }
+.sp-title { font-family: var(--display); font-weight: 600; font-size: 15px; line-height: 1.25; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sp.past:not([aria-pressed="true"]) .sp-title { color: var(--muted); }
+.sp-dates { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-foot { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+.sp-foot .bar { margin: 0; height: 4px; }
+.sp.past .bar { background: var(--line); }
+.cnt { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: block; height: 3px; background: var(--sunk); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+.lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.link { border: 0; background: none; padding: 0; color: var(--accent-text); font-weight: 500; font-size: 13px; }
+.link:hover { text-decoration: underline; }
+.head { display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+.head-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.head h2 { font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+.head p { margin: 0; max-width: 72ch; }
+.doel { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.prog { display: flex; align-items: center; gap: 12px; max-width: 520px; }
+.prog .bar { flex: 1; height: 5px; margin: 0; }
+.prog span:last-child { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+details.fold > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); border-radius: 6px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); margin: 0 3px 0 1px; }
+details.fold[open] > summary::before { transform: rotate(45deg); margin-bottom: 3px; }
+details.fold > summary:hover { color: var(--ink); }
+.more { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px 32px; padding: 12px 0 2px; }
+.more > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.more .when { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+@media (max-width: 700px) { .more { grid-template-columns: 1fr; } }
+
+.tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { border: 1px solid var(--line); background: none; border-radius: 99px; padding: 3px 10px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip .n { font-variant-numeric: tabular-nums; opacity: .65; font-size: 12px; }
+.chip .av { width: 18px; height: 18px; font-size: 10px; margin-left: -5px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-weight: 500; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.push { margin-left: auto; }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+@media (max-width: 900px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .board { grid-template-columns: 1fr; } }
+.col { background: var(--sunk); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.col.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.col h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; padding: 4px 6px; }
+.col h3 b { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--ink); }
+.col h3 span { font-variant-numeric: tabular-nums; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.dot.doing { background: var(--dev); } .dot.review { background: var(--warn); } .dot.done { background: var(--ok); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px; display: flex; flex-direction: column; gap: 9px; min-width: 0; cursor: pointer; }
+.card:hover { border-color: var(--muted); }
+.card.done { background: none; }
+.card.done .t, .row.done .t { color: var(--muted); }
+.t { border: 0; background: none; padding: 0; text-align: left; font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.tr { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
+.tr.design { color: var(--design); background: var(--design-soft); }
+.tr.dev { color: var(--dev); background: var(--dev-soft); }
+.tr.data { color: var(--data); background: var(--data-soft); }
+.tr.dnls { color: var(--dnls); background: var(--dnls-soft); }
+.tr.overig { color: var(--overig); background: var(--overig-soft); }
+.subs-n { font-family: var(--mono); font-size: 11px; }
+.showmore { border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 500; padding: 5px; border-radius: 7px; }
+.showmore:hover { color: var(--ink); background: var(--surface); }
+.empty { color: var(--muted); padding: 22px 8px; text-align: center; font-size: 13px; }
+.col .empty { padding: 12px 6px; font-size: 12px; }
+
+.asg { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: none; border-radius: 99px; padding: 2px 9px 2px 2px; font-size: 12px; font-weight: 500; color: var(--ink); flex: none; white-space: nowrap; }
+.asg:hover { background: var(--sunk); border-color: var(--line); }
+.asg.none { border: 1px dashed var(--muted); color: var(--muted); padding: 2px 9px; }
+.asg.none:hover { border-style: solid; border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+.asg:disabled { cursor: default; opacity: .6; }
+.av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--on-person); flex: none; }
+.av.p0 { background: var(--p0); } .av.p1 { background: var(--p1); } .av.p2 { background: var(--p2); }
+.av.p3 { background: var(--dev); } .av.p4 { background: var(--dnls); } .av.p5 { background: var(--data); }
+.av.none { background: none; border: 1px dashed var(--muted); color: var(--muted); }
+.menu { position: fixed; z-index: 30; min-width: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.menu .lbl { padding: 6px 8px 4px; }
+.menu button { display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 7px 8px; border-radius: 8px; text-align: left; font-weight: 500; }
+.menu button:hover, .menu button:focus-visible { background: var(--sunk); }
+.menu button[aria-checked="true"]::after { content: "✓"; margin-left: auto; color: var(--accent-text); font-weight: 600; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+
+
+.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+.month { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
+details.month > summary { display: flex; width: 100%; color: var(--ink); align-items: baseline; }
+.m-name { font-family: var(--display); font-size: 17px; font-weight: 600; }
+.month > summary .sub { margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--muted); }
+.days { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 11px; align-items: center; padding: 6px; border-radius: 12px; }
+.day.past { opacity: .5; }
+.day.demo { background: var(--accent-soft); }
+.day.upnext { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tile { width: 44px; height: 46px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; background: var(--sunk); color: var(--muted); }
+.tile small { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.tile b { font-family: var(--display); font-size: 17px; font-weight: 600; }
+.day.sprint .tile b { color: var(--ink); }
+.day.link .tile, .day.feedback .tile { background: var(--accent-soft); color: var(--accent-text); }
+.day.demo .tile { background: var(--accent); color: var(--accent-ink); }
+.day .x { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.day .k { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.day.demo .k, .day.link .k, .day.feedback .k { color: var(--accent-text); }
+.day .ttl { font-weight: 500; overflow-wrap: anywhere; }
+.day.demo .ttl { font-weight: 700; }
+.day .x small { color: var(--muted); font-size: 12px; }
+.day.demo .x small { color: var(--ink); opacity: .75; }
+
+input[type="text"], input[type="password"], input[type="date"], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+textarea { resize: vertical; min-height: 76px; }
+
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); }
+dialog::backdrop { background: rgba(10,18,16,.5); }
+.dlg { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.dlg-top { display: flex; gap: 10px; align-items: start; }
+.dlg-top input { font-family: var(--display); font-size: 18px; font-weight: 600; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fields label, .f { display: flex; flex-direction: column; gap: 4px; }
+.sub { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 4px 0; }
+.sub input[type="checkbox"] { margin-top: 3px; accent-color: var(--accent); }
+.sub.d span { color: var(--muted); text-decoration: line-through; }
+.sub span { overflow-wrap: anywhere; }
+.x-btn { border: 0; background: none; color: var(--muted); padding: 0 6px; font-size: 16px; line-height: 1.2; border-radius: 6px; }
+.x-btn:hover { color: var(--danger); }
+.dlg-foot { display: flex; justify-content: space-between; gap: 8px; }
+.note { background: var(--sunk); border-radius: 9px; padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 9px; font-size: 13px; max-width: calc(100vw - 32px); z-index: 40; }
+
+.fab { position: fixed; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 14; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 99px; padding: 10px 16px; font-weight: 600; box-shadow: var(--shadow-lg); display: inline-flex; gap: 8px; align-items: center; }
+.fab::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-ink); }
+.chat { position: fixed; z-index: 15; top: 0; right: 0; bottom: 0; width: min(388px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.chat-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.chat-top b { font-family: var(--display); font-size: 16px; }
+.chat-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.intro { color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+.intro button { text-align: left; border: 1px solid var(--line); background: none; border-radius: 9px; padding: 8px 10px; color: var(--ink); font-size: 13px; }
+.intro button:hover { border-color: var(--accent); }
+.msg { max-width: 92%; padding: 8px 11px; border-radius: 12px; font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px; }
+.msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
+.msg.bot { align-self: flex-start; background: var(--sunk); border-bottom-left-radius: 4px; }
+.msg.pending { color: var(--muted); }
+.msg.err { color: var(--danger); }
+.msg ul { margin: 6px 0 0; padding-left: 18px; white-space: normal; display: flex; flex-direction: column; gap: 3px; }
+.msg .undo { align-self: flex-start; }
+.chat-form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: flex-end; }
+.chat-form textarea { min-height: 44px; max-height: 160px; resize: none; }
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+.gate-card { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.gate-card h1 { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 0; }
+.gate-card p { margin: 0; color: var(--muted); }
+.gate-card form { display: flex; flex-direction: column; gap: 10px; }
+.gate-card label { display: flex; flex-direction: column; gap: 4px; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <h1>DNLS Sprintbord</h1>
+    <p id="gate-msg" role="status"></p>
+    <form id="login" hidden>
+      <label for="login-email"><span class="lbl">E-mailadres</span><input type="text" id="login-email" inputmode="email" autocomplete="username" required></label>
+      <label for="login-pass"><span class="lbl">Wachtwoord</span><input type="password" id="login-pass" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primary" id="login-go">Inloggen</button>
+    </form>
+    <button type="button" class="btn" id="gate-out" hidden>Uitloggen</button>
+  </div>
+</div>
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <h1 class="brand">DNLS Sprintbord</h1>
+    <nav class="tabs" id="tabs" aria-label="Weergave"></nav>
+    <button type="button" class="link" id="logout">Uitloggen</button>
+  </header>
+  <div class="strip" id="strip"></div>
+  <section class="head" id="head"></section>
+  <div class="tools" id="tools"></div>
+  <div class="note" id="note" hidden></div>
+  <main id="main"></main>
+</div>
+<dialog id="dlg" aria-label="Taak"></dialog>
+<dialog id="sdlg" aria-label="Sprint bewerken"></dialog>
+<div class="menu" id="menu" role="menu" aria-label="Taak toewijzen" hidden></div>
+<button type="button" class="fab" id="fab" hidden>Assistent planner</button>
+<aside class="chat" id="chat" aria-label="Assistent planner" hidden>
+  <div class="chat-top"><b>Assistent planner</b><button type="button" class="x-btn" id="chat-close" aria-label="Sluiten">×</button></div>
+  <div class="chat-log" id="chat-log"></div>
+  <form class="chat-form" id="chat-form">
+    <textarea id="chat-in" rows="2" placeholder="Bijvoorbeeld: sprint 2 loopt een week uit en er komt een taak bij voor…" aria-label="Bericht aan de assistent"></textarea>
+    <button type="submit" class="btn primary" id="chat-send">Stuur</button>
+  </form>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script>
+let EVENTS = [];
+const KINDS = { link: "Deadline · link sturen", demo: "Met DNLS", feedback: "Deadline · feedback", sprint: "Sprint" };
+const MONTHS_FULL = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Juli", "Augustus", "September", "Oktober", "November", "December"];
+const TRACKS = { design: "Design", dev: "Ontwikkeling", data: "Data", dnls: "Nodig van DNLS", overig: "Overig" };
+const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
+let PEOPLE = {}; // id -> naam, uit de tabel members
+const VIEWS = { bord: "Bord", agenda: "Agenda" };
+const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value" || k === "checked" || k === "hidden" || k === "draggable" || k === "disabled") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const pd = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d); };
+const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(pd(s));
+const fmt = s => { const d = pd(s); return d.getDate() + " " + MONTHS[d.getMonth()]; };
+const fmtDay = s => { const d = pd(s); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; };
+const today = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const str = v => typeof v === "string" ? v : "";
+const clean = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
+const copy = v => JSON.parse(JSON.stringify(v));
+
+const CFG = window.SPRINTBORD_CONFIG || {};
+let sb = null, db = null, sample = false;
+const tasks = new Map(), sprintDocs = new Map(), eventDocs = new Map();
+const load = { tasks: "wait", sprints: "wait", events: "wait" }; // wait | slow | ok | error
+
+/* Sprints en momenten komen uit de database; er staat geen planning in de code. */
+let SP = [];
+function rebuildSprints() {
+  SP = [...sprintDocs].map(([id, d]) => ({ id, label: clean(d.label, 120) || id, title: clean(d.title, 120), start: d.start, end: d.end, doel: clean(d.doel, 1200), klaar: clean(d.klaar, 1200) }))
+    .filter(s => isDate(s.start) && isDate(s.end)).sort((a, b) => pd(a.start) - pd(b.start));
+}
+function rebuildEvents() {
+  EVENTS = [...eventDocs].map(([id, e]) => ({ id, d: e.d, k: KINDS[e.k] ? e.k : "link", t: str(e.t), s: str(e.s) })).filter(e => isDate(e.d));
+}
+const spById = id => SP.find(s => s.id === id);
+function currentSprint() { for (const s of SP) if (today <= pd(s.end)) return s.id; return SP.length ? SP[SP.length - 1].id : null; }
+
+const ui = { view: lsGet("dnls.view", "bord"), sprint: null, owner: lsGet("dnls.owner", "all"), open: null, fold: {} };
+if (!VIEWS[ui.view]) ui.view = "bord";
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 4200);
+}
+const chains = {};
+function write(key, fn) {
+  chains[key] = (chains[key] || Promise.resolve()).then(fn).catch(e => {
+    const c = e && e.code;
+    if (c === "invalid_argument" || c === "not_granted") toast("Opslaan lukt niet. Je hebt waarschijnlijk alleen leesrechten op dit bord.");
+    else if (c === "quota_exceeded") toast("Het bord zit vol. Verwijder eerst oude taken.");
+    else toast("Opslaan is niet gelukt. Probeer het zo opnieuw.");
+  });
+}
+function patchTask(id, patch) { if (db) write("t:" + id, () => db.doc("tasks/" + id).update(patch)); }
+
+function sortedTasks(filter) {
+  const out = [];
+  for (const [id, t] of tasks) { const x = Object.assign({ id }, t); if (!filter || filter(x)) out.push(x); }
+  out.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || str(a.title).localeCompare(str(b.title)));
+  return out;
+}
+const ownerOk = t => ui.owner === "all" || (ui.owner === "none" ? !PEOPLE[t.owner] : t.owner === ui.owner);
+const stOf = t => STATUS[t.status] ? t.status : "todo";
+const trOf = t => TRACKS[t.track] ? t.track : "overig";
+const subsOf = t => Array.isArray(t.subs) ? t.subs.map(s => ({ t: str(s && s.t), d: !!(s && s.d) })) : [];
+
+function fold(key, defOpen, cls, summary, ...kids) {
+  const d = h("details", { class: "fold " + (cls || "") }, h("summary", null, summary), ...kids);
+  d.open = key in ui.fold ? ui.fold[key] : defOpen;
+  d.addEventListener("toggle", () => { ui.fold[key] = d.open; });
+  return d;
+}
+function avatar(p) {
+  return h("span", { class: "av " + (PEOPLE[p] ? "p" + (Object.keys(PEOPLE).indexOf(p) % 6) : "none"), "aria-hidden": "true" }, PEOPLE[p] ? PEOPLE[p][0] : "–");
+}
+function asgBtn(t) {
+  const p = PEOPLE[t.owner] ? t.owner : "";
+  return h("button", { type: "button", class: "asg" + (p ? "" : " none"), "aria-haspopup": "menu", disabled: !db,
+    title: p ? "Eigenaar wijzigen" : "Taak toewijzen",
+    onclick: e => { e.stopPropagation(); openMenu(e.currentTarget, t.id); } }, p ? [avatar(p), PEOPLE[p]] : "+ Toewijzen");
+}
+const menu = $("menu");
+let menuFor = null;
+function closeMenu() { if (!menu.hidden) { menu.hidden = true; menuFor = null; } }
+function openMenu(btn, id) {
+  if (menuFor === id && !menu.hidden) { closeMenu(); return; }
+  const t = tasks.get(id); if (!t) return;
+  const cur = PEOPLE[t.owner] ? t.owner : "";
+  const pick = p => {
+    closeMenu(); if (p === cur) return;
+    patchTask(id, { owner: p });
+    toast(p ? "Toegewezen aan " + PEOPLE[p] : "Toewijzing verwijderd");
+  };
+  menu.replaceChildren(h("div", { class: "lbl" }, "Toewijzen aan"),
+    ...Object.keys(PEOPLE).map(p => h("button", { type: "button", role: "menuitemradio", "aria-checked": String(cur === p), onclick: () => pick(p) }, avatar(p), PEOPLE[p])),
+    h("hr"),
+    h("button", { type: "button", role: "menuitemradio", "aria-checked": String(!cur), onclick: () => pick("") }, avatar(""), "Niemand"));
+  menu.hidden = false; menuFor = id;
+  const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+  const left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8));
+  let top = r.bottom + 6;
+  if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  menu.style.left = left + "px"; menu.style.top = top + "px";
+  const first = menu.querySelector("button"); if (first) first.focus({ preventScroll: true });
+}
+document.addEventListener("click", e => { if (!menu.contains(e.target)) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+window.addEventListener("scroll", e => { if (!menu.contains(e.target)) closeMenu(); }, true);
+window.addEventListener("resize", closeMenu);
+
+function subsCount(t) {
+  const subs = subsOf(t);
+  return subs.length ? h("span", { class: "subs-n", title: "Onderdelen klaar" }, subs.filter(s => s.d).length + "/" + subs.length) : null;
+}
+
+function renderTabs() {
+  $("tabs").replaceChildren(...Object.keys(VIEWS).map(v =>
+    h("button", { type: "button", "aria-pressed": String(ui.view === v), onclick: () => { ui.view = v; lsSet("dnls.view", v); render(); } }, VIEWS[v])));
+}
+function renderStrip() {
+  const now = currentSprint();
+  $("strip").replaceChildren(...SP.map(s => {
+    const all = sortedTasks(t => t.sprint === s.id), done = all.filter(t => stOf(t) === "done").length;
+    const state = today > pd(s.end) ? "past" : today >= pd(s.start) ? "now" : "next";
+    return h("button", { type: "button", class: "sp " + state, "aria-pressed": String(ui.sprint === s.id), title: s.title,
+      onclick: () => { ui.sprint = s.id; if (ui.view === "agenda" || ui.view === "besluiten") ui.view = "bord"; render(); } },
+      h("span", { class: "sp-top" }, h("span", { class: "lbl" }, s.label), h("span", { class: "state " + state }, { now: "Loopt nu", past: "Afgerond", next: "Gepland" }[state])),
+      h("span", { class: "sp-title" }, s.title || s.label),
+      h("span", { class: "sp-dates" }, fmt(s.start) + " – " + fmt(s.end)),
+      h("span", { class: "sp-foot" }, h("span", { class: "bar" }, h("i", { style: "width:" + (all.length ? Math.round(done / all.length * 100) : 0) + "%" })),
+        h("span", { class: "cnt" }, all.length ? done + " van " + all.length + " klaar" : "Nog geen taken")));
+  }));
+}
+function renderHead() {
+  const head = $("head");
+  if (ui.view === "agenda") { head.replaceChildren(h("h2", null, "Agenda met DNLS"), h("p", { class: "doel" }, "Oranje is een demo of test met DNLS, steeds om 10.00 uur. Lichtoranje is een deadline: de link sturen of feedback binnen.")); return; }
+  const s = spById(ui.sprint);
+  const ev = EVENTS.filter(e => pd(e.d) >= pd(s.start) && pd(e.d) <= pd(s.end));
+  const days = Math.round((pd(s.end) - today) / 864e5);
+  const left = today < pd(s.start) ? "begint " + fmtDay(s.start) : days < 0 ? "afgelopen" : days === 0 ? "laatste dag" : "nog " + days + (days === 1 ? " dag" : " dagen");
+  const all = sortedTasks(t => t.sprint === s.id), done = all.filter(t => stOf(t) === "done").length;
+  const pct = all.length ? Math.round(done / all.length * 100) : 0;
+  head.replaceChildren(
+    h("div", { class: "head-top" }, h("span", { class: "lbl" }, s.label + " · " + fmt(s.start) + " t/m " + fmt(s.end) + " · " + left),
+      db ? h("button", { type: "button", class: "link", onclick: () => openSprintEdit(s.id) }, "Sprint bewerken") : null),
+    h("h2", null, s.title || s.label),
+    s.doel ? h("p", { class: "doel", title: s.doel }, s.doel) : null,
+    h("div", { class: "prog" }, h("span", { class: "bar" }, h("i", { style: "width:" + pct + "%" })),
+      h("span", null, all.length ? done + " van " + all.length + " klaar · " + pct + "%" : "Nog geen taken")),
+    fold("head", false, "", "Doel, klaar als en momenten met DNLS", h("div", { class: "more" },
+      h("div", null, h("span", { class: "lbl" }, "Doel"), h("p", null, s.doel || "Nog geen doel ingevuld."),
+        h("span", { class: "lbl" }, "Klaar als"), h("p", null, s.klaar || "Nog niet ingevuld.")),
+      h("div", null, h("span", { class: "lbl" }, "Momenten met DNLS"),
+        ev.length ? ev.map(e => h("div", null, h("span", { class: "when" }, fmtDay(e.d)), " ", e.k === "demo" ? h("b", null, e.t) : e.t))
+          : h("div", null, "Geen momenten in deze periode.")))));
+}
+function renderTools() {
+  const tools = $("tools");
+  if (ui.view !== "bord" && ui.view !== "lijst") { tools.replaceChildren(); tools.hidden = true; return; }
+  tools.hidden = false;
+  const open = sortedTasks(t => t.sprint === ui.sprint && stOf(t) !== "done");
+  const opts = [["all", "Iedereen", open.length]].concat(
+    Object.keys(PEOPLE).map(p => [p, PEOPLE[p], open.filter(t => t.owner === p).length]),
+    [["none", "Niet toegewezen", open.filter(t => !PEOPLE[t.owner]).length]]);
+  tools.replaceChildren(
+    ...opts.map(([k, label, n]) => h("button", { type: "button", class: "chip", "aria-pressed": String(ui.owner === k), title: n + " open in deze sprint",
+      onclick: () => { ui.owner = k; lsSet("dnls.owner", k); render(); } }, PEOPLE[k] ? avatar(k) : null, label, h("span", { class: "n" }, n))),
+    h("button", { type: "button", class: "btn primary push", hidden: !db, onclick: newTask }, "+ Taak"));
+}
+function renderNote() {
+  const n = $("note"); const st = load.tasks;
+  let msg = "";
+  if (ui.view === "agenda") msg = "";
+  else if (st === "slow") msg = "De gegevens zijn nog niet bereikbaar. Wat je ziet kan verouderd zijn; het bord werkt zichzelf bij zodra de verbinding er is.";
+  else if (st === "error") msg = "De verbinding met de gegevens is verbroken. Open het bord opnieuw om verder te werken.";
+  n.textContent = msg; n.hidden = !msg;
+}
+function emptyText() {
+  if (load.tasks === "wait") return "Taken laden…";
+  if (load.tasks === "ok") return ui.owner === "all" ? "Nog geen taken in deze sprint. Voeg de eerste toe met + Taak of via de assistent planner." : "Geen taken voor deze selectie.";
+  return "Geen taken om te tonen.";
+}
+
+function renderBoard() {
+  const list = sortedTasks(t => t.sprint === ui.sprint && ownerOk(t));
+  if (!list.length) return h("div", { class: "empty" }, emptyText());
+  return h("div", { class: "board" }, Object.keys(STATUS).map(st => {
+    const items = list.filter(t => stOf(t) === st);
+    const limit = st === "done" ? 4 : 8, key = "col:" + st, openAll = !!ui.fold[key];
+    const shown = openAll ? items : items.slice(0, limit);
+    const col = h("section", { class: "col", "aria-label": STATUS[st] },
+      h("h3", null, h("b", null, h("i", { class: "dot " + st }), STATUS[st]), h("span", null, items.length)),
+      items.length ? shown.map(t => h("div", { class: "card" + (st === "done" ? " done" : ""), draggable: true,
+        onclick: () => openTask(t.id),
+        ondragstart: e => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; } },
+        h("button", { type: "button", class: "t" }, h("span", { class: "clamp" }, str(t.title) || "Naamloze taak")),
+        h("div", { class: "meta" }, h("span", { class: "tr " + trOf(t) }, TRACKS[trOf(t)]), subsCount(t), asgBtn(t))))
+        : h("div", { class: "empty" }, "Geen taken"),
+      items.length > limit ? h("button", { type: "button", class: "showmore", onclick: () => { ui.fold[key] = !openAll; render(); } },
+        openAll ? "Minder tonen" : "Toon nog " + (items.length - limit)) : null);
+    col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("over"); });
+    col.addEventListener("dragleave", () => col.classList.remove("over"));
+    col.addEventListener("drop", e => {
+      e.preventDefault(); col.classList.remove("over");
+      const id = e.dataTransfer.getData("text/plain"), t = tasks.get(id);
+      if (t && stOf(t) !== st) patchTask(id, { status: st });
+    });
+    return col;
+  }));
+}
+function renderAgenda() {
+  const rows = EVENTS.map(e => Object.assign({}, e)).concat(SP.map(s => ({ d: s.start, k: "sprint", t: "Start " + s.label.toLowerCase() + (s.title ? ": " + s.title : ""), first: true })));
+  rows.sort((a, b) => pd(a.d) - pd(b.d) || (a.first ? -1 : 1));
+  const next = rows.find(r => pd(r.d) >= today && r.k !== "sprint");
+  const groups = new Map();
+  for (const r of rows) {
+    const d = pd(r.d), key = d.getFullYear() + "-" + d.getMonth();
+    if (!groups.has(key)) groups.set(key, { name: MONTHS_FULL[d.getMonth()] + " " + d.getFullYear(), rows: [] });
+    groups.get(key).rows.push(r);
+  }
+  return h("div", { class: "months" }, [...groups].map(([key, g]) => {
+    const allPast = g.rows.every(r => pd(r.d) < today), demos = g.rows.filter(r => r.k === "demo").length;
+    return fold("m:" + key, !allPast, "month",
+      [h("span", { class: "m-name" }, g.name), h("span", { class: "sub" }, demos ? demos + " met DNLS" : "")],
+      h("div", { class: "days" }, g.rows.map(r => {
+        const d = pd(r.d);
+        return h("div", { class: "day " + r.k + (d < today ? " past" : "") + (r === next ? " upnext" : "") },
+          h("span", { class: "tile" }, h("small", null, DAYS[d.getDay()]), h("b", null, d.getDate())),
+          h("span", { class: "x" }, h("span", { class: "k" }, (r === next ? "Eerstvolgende · " : "") + KINDS[r.k]),
+            h("span", { class: "ttl" }, r.t), r.s ? h("small", null, r.s) : null));
+      })));
+  }));
+}
+
+function render() {
+  if (!SP.length) {
+    renderTabs(); renderNote();
+    for (const id of ["strip", "head", "tools"]) $(id).replaceChildren();
+    $("main").replaceChildren(h("div", { class: "empty" }, load.sprints === "ok" ? "Er staan nog geen sprints in de database. Draai eerst het seed-bestand; zie de README." : "Sprints laden…"));
+    return;
+  }
+  if (!ui.sprint || !spById(ui.sprint)) ui.sprint = currentSprint();
+  renderTabs(); renderStrip(); renderHead(); renderTools(); renderNote();
+  $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : renderBoard());
+}
+
+/* Taakvenster */
+const dlg = $("dlg");
+let F = null;
+function sel(id, label, map, extra) {
+  const s = h("select", { id }, (extra || []).concat(Object.keys(map).map(k => [k, map[k]])).map(([k, v]) => h("option", { value: k }, v)));
+  return { s, wrap: h("label", { for: id }, h("span", { class: "lbl" }, label), s) };
+}
+function buildDialog() {
+  const title = h("input", { type: "text", id: "t-title", "aria-label": "Titel", placeholder: "Wat moet er gebeuren?" });
+  const status = sel("t-status", "Status", STATUS), owner = sel("t-owner", "Eigenaar", PEOPLE, [["", "Niet toegewezen"]]);
+  const sprint = sel("t-sprint", "Sprint", {}), track = sel("t-track", "Spoor", TRACKS);
+  const subs = h("div", { id: "t-subs" });
+  const subNew = h("input", { type: "text", id: "t-subnew", placeholder: "Onderdeel toevoegen en Enter", "aria-label": "Onderdeel toevoegen" });
+  const notes = h("textarea", { id: "t-notes", placeholder: "Notities, links, afspraken", "aria-label": "Notities" });
+  const del = h("button", { type: "button", class: "btn danger" }, "Verwijderen");
+  const cur = () => tasks.get(ui.open);
+  const curSubs = () => { const t = cur(); return t ? subsOf(t) : []; };
+  title.addEventListener("change", () => { const v = title.value.trim(); if (v) patchTask(ui.open, { title: v }); });
+  status.s.addEventListener("change", () => patchTask(ui.open, { status: status.s.value }));
+  owner.s.addEventListener("change", () => patchTask(ui.open, { owner: owner.s.value }));
+  sprint.s.addEventListener("change", () => patchTask(ui.open, { sprint: sprint.s.value }));
+  track.s.addEventListener("change", () => patchTask(ui.open, { track: track.s.value }));
+  notes.addEventListener("change", () => patchTask(ui.open, { notes: notes.value }));
+  subNew.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return; e.preventDefault();
+    const v = subNew.value.trim(); if (!v || !cur()) return;
+    subNew.value = ""; patchTask(ui.open, { subs: curSubs().concat([{ t: v, d: false }]) });
+  });
+  del.addEventListener("click", () => {
+    if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Zeker weten? Klik nog een keer"; return; }
+    const id = ui.open; closeTask();
+    write("t:" + id, () => db.doc("tasks/" + id).delete());
+  });
+  dlg.replaceChildren(h("div", { class: "dlg" },
+    h("div", { class: "dlg-top" }, title, h("button", { type: "button", class: "x-btn", "aria-label": "Sluiten", onclick: closeTask }, "×")),
+    h("div", { class: "fields" }, status.wrap, owner.wrap, sprint.wrap, track.wrap),
+    h("div", { class: "f" }, h("span", { class: "lbl" }, "Onderdelen"), subs, subNew),
+    h("div", { class: "f" }, h("span", { class: "lbl" }, "Notities"), notes),
+    h("div", { class: "dlg-foot" }, del, h("button", { type: "button", class: "btn", onclick: closeTask }, "Sluiten"))));
+  F = { title, status: status.s, owner: owner.s, sprint: sprint.s, track: track.s, subs, notes, del, curSubs };
+}
+function fillDialog() {
+  const t = tasks.get(ui.open); if (!t) { closeTask(); return; }
+  const a = document.activeElement;
+  if (a !== F.title) F.title.value = str(t.title);
+  if (a !== F.status) F.status.value = stOf(t);
+  if (a !== F.owner) {
+    F.owner.replaceChildren(h("option", { value: "" }, "Niet toegewezen"), ...Object.keys(PEOPLE).map(p => h("option", { value: p }, PEOPLE[p])));
+    F.owner.value = PEOPLE[t.owner] ? t.owner : "";
+  }
+  if (a !== F.sprint) {
+    F.sprint.replaceChildren(...SP.map(s => h("option", { value: s.id }, s.label + (s.title ? " · " + s.title : ""))));
+    F.sprint.value = spById(t.sprint) ? t.sprint : SP[0].id;
+  }
+  if (a !== F.track) F.track.value = trOf(t);
+  if (a !== F.notes) F.notes.value = str(t.notes);
+  const subs = F.curSubs();
+  F.subs.replaceChildren(...subs.map((s, i) => {
+    const cb = h("input", { type: "checkbox", id: "t-sub-" + i, checked: s.d });
+    cb.addEventListener("change", () => { const n = F.curSubs(); if (n[i]) { n[i].d = cb.checked; patchTask(ui.open, { subs: n }); } });
+    return h("div", { class: "sub" + (s.d ? " d" : "") }, cb, h("label", { for: "t-sub-" + i }, h("span", null, s.t)),
+      h("button", { type: "button", class: "x-btn", "aria-label": "Onderdeel verwijderen", onclick: () => { const n = F.curSubs(); n.splice(i, 1); patchTask(ui.open, { subs: n }); } }, "×"));
+  }));
+}
+function openTask(id) {
+  if (!tasks.has(id)) return;
+  ui.open = id; if (!F) buildDialog();
+  delete F.del.dataset.sure; F.del.textContent = "Verwijderen"; F.del.hidden = !db;
+  fillDialog();
+  if (!dlg.open) dlg.showModal();
+}
+function closeTask() { ui.open = null; if (dlg.open) dlg.close(); }
+dlg.addEventListener("close", () => { ui.open = null; });
+dlg.addEventListener("click", e => { if (e.target === dlg) closeTask(); });
+let pendingOpen = null;
+function newTask() {
+  if (!db) return;
+  const ref = db.collection("tasks").doc();
+  pendingOpen = ref.id;
+  write("t:" + ref.id, () => ref.set({ title: "Nieuwe taak", sprint: ui.sprint, track: "overig", status: "todo",
+    owner: PEOPLE[ui.owner] ? ui.owner : "", subs: [], notes: "", added: false, order: Date.now() }));
+}
+
+/* Sprint bewerken */
+const sdlg = $("sdlg");
+sdlg.addEventListener("click", e => { if (e.target === sdlg) sdlg.close(); });
+function saveSprint(id, patch) {
+  const next = Object.assign({}, sprintDocs.get(id) || {}, patch);
+  write("s:" + id, () => db.doc("sprints/" + id).set(next));
+}
+function openSprintEdit(id) {
+  const s = spById(id); if (!s || !db) return;
+  const title = h("input", { type: "text", id: "s-title", value: s.title, "aria-label": "Titel van de sprint" });
+  const start = h("input", { type: "date", id: "s-start", value: s.start }), end = h("input", { type: "date", id: "s-end", value: s.end });
+  const doel = h("textarea", { id: "s-doel" }), klaar = h("textarea", { id: "s-klaar" });
+  doel.value = s.doel; klaar.value = s.klaar;
+  const save = () => {
+    if (!isDate(start.value) || !isDate(end.value) || pd(start.value) > pd(end.value)) { toast("Controleer de datums: de start moet voor het einde liggen."); return; }
+    saveSprint(id, { title: title.value.trim() || s.title, start: start.value, end: end.value, doel: doel.value.trim(), klaar: klaar.value.trim() });
+    sdlg.close();
+  };
+  sdlg.replaceChildren(h("div", { class: "dlg" },
+    h("div", { class: "dlg-top" }, title, h("button", { type: "button", class: "x-btn", "aria-label": "Sluiten", onclick: () => sdlg.close() }, "×")),
+    h("div", { class: "fields" }, h("label", { for: "s-start" }, h("span", { class: "lbl" }, "Start"), start), h("label", { for: "s-end" }, h("span", { class: "lbl" }, "Einde"), end)),
+    h("label", { class: "f", for: "s-doel" }, h("span", { class: "lbl" }, "Doel"), doel),
+    h("label", { class: "f", for: "s-klaar" }, h("span", { class: "lbl" }, "Klaar als"), klaar),
+    h("div", { class: "dlg-foot" }, h("button", { type: "button", class: "btn", onclick: () => sdlg.close() }, "Annuleren"), h("button", { type: "button", class: "btn primary", onclick: save }, "Opslaan"))));
+  sdlg.showModal();
+}
+
+/* Assistent: vertaalt een bericht naar wijzigingen op het bord. Elke set wijzigingen is terug te draaien. */
+const chat = { turns: [], busy: false, ctl: null, off: false };
+function boardState() {
+  return JSON.stringify({
+    vandaag: iso(today), gekozen_sprint: ui.sprint,
+    sprints: SP.map(s => ({ id: s.id, naam: s.label, titel: s.title, start: s.start, eind: s.end, doel: s.doel, klaar_als: s.klaar })),
+    taken: sortedTasks().map(t => ({ id: t.id, sprint: t.sprint, spoor: trOf(t), status: stOf(t), eigenaar: PEOPLE[t.owner] ? t.owner : "", titel: str(t.title).slice(0, 160) })),
+    momenten: EVENTS.map(e => ({ id: e.id, datum: e.d, soort: e.k, titel: e.t })),
+    team: Object.keys(PEOPLE).map(id => ({ id, naam: PEOPLE[id] }))
+  });
+}
+function applyOps(ops) {
+  const done = [], undo = [];
+  const strs = v => Array.isArray(v) ? v.map(x => clean(x, 200)).filter(Boolean).slice(0, 20) : [];
+  ops.forEach((op, i) => {
+    if (!op || typeof op !== "object") return;
+    if (op.type === "taak_toevoegen") {
+      const title = clean(op.titel, 200); if (!title) return;
+      const data = { title, sprint: spById(op.sprint) ? op.sprint : ui.sprint, track: TRACKS[op.spoor] ? op.spoor : "overig", status: STATUS[op.status] ? op.status : "todo",
+        owner: PEOPLE[op.eigenaar] ? op.eigenaar : "", subs: strs(op.onderdelen).map(t => ({ t, d: false })), notes: clean(op.notities, 2000), added: true, order: Date.now() + i };
+      const ref = db.collection("tasks").doc();
+      write("t:" + ref.id, () => ref.set(data));
+      undo.push(() => write("t:" + ref.id, () => ref.delete()));
+      done.push("Nieuwe taak in " + spById(data.sprint).label + ": " + title);
+    } else if (op.type === "taak_wijzigen") {
+      const id = String(op.id), old = tasks.get(id); if (!old) return;
+      const patch = {}, what = [];
+      if (clean(op.titel, 200)) { patch.title = clean(op.titel, 200); what.push("titel"); }
+      if (spById(op.sprint) && op.sprint !== old.sprint) { patch.sprint = op.sprint; what.push("naar " + spById(op.sprint).label); }
+      if (TRACKS[op.spoor] && op.spoor !== old.track) { patch.track = op.spoor; what.push(TRACKS[op.spoor]); }
+      if (STATUS[op.status] && op.status !== old.status) { patch.status = op.status; what.push(STATUS[op.status].toLowerCase()); }
+      if (typeof op.eigenaar === "string" && (op.eigenaar === "" || PEOPLE[op.eigenaar]) && op.eigenaar !== str(old.owner)) { patch.owner = op.eigenaar; what.push(op.eigenaar ? "voor " + PEOPLE[op.eigenaar] : "niet toegewezen"); }
+      if (typeof op.notities === "string") { patch.notes = clean(op.notities, 2000); what.push("notities"); }
+      const extra = strs(op.onderdelen_erbij);
+      if (extra.length) { patch.subs = subsOf(old).concat(extra.map(t => ({ t, d: false }))); what.push(extra.length + " onderdelen erbij"); }
+      if (!what.length) return;
+      const prev = {};
+      for (const k in patch) prev[k] = k === "subs" ? subsOf(old) : str(old[k]);
+      patchTask(id, patch);
+      undo.push(() => patchTask(id, prev));
+      done.push("Taak gewijzigd (" + what.join(", ") + "): " + (patch.title || str(old.title)));
+    } else if (op.type === "taak_verwijderen") {
+      const id = String(op.id), old = tasks.get(id); if (!old) return;
+      const keep = copy(old);
+      write("t:" + id, () => db.doc("tasks/" + id).delete());
+      undo.push(() => write("t:" + id, () => db.doc("tasks/" + id).set(keep)));
+      done.push("Taak verwijderd: " + str(old.title));
+    } else if (op.type === "sprint_wijzigen") {
+      const s = spById(String(op.id)); if (!s) return;
+      const patch = {}, what = [];
+      if (clean(op.titel, 120)) { patch.title = clean(op.titel, 120); what.push("titel"); }
+      if (typeof op.doel === "string") { patch.doel = clean(op.doel, 1200); what.push("doel"); }
+      if (typeof op.klaar === "string") { patch.klaar = clean(op.klaar, 1200); what.push("klaar als"); }
+      const start = isDate(op.start) ? op.start : s.start, end = isDate(op.eind) ? op.eind : s.end;
+      if ((start !== s.start || end !== s.end) && pd(start) <= pd(end)) { patch.start = start; patch.end = end; what.push(fmt(start) + " t/m " + fmt(end)); }
+      if (!what.length) return;
+      const before = sprintDocs.get(s.id) ? copy(sprintDocs.get(s.id)) : null;
+      saveSprint(s.id, patch);
+      undo.push(() => write("s:" + s.id, () => before ? db.doc("sprints/" + s.id).set(before) : db.doc("sprints/" + s.id).delete()));
+      done.push(s.label + " bijgewerkt: " + what.join(", "));
+    } else if (op.type === "sprint_toevoegen") {
+      const label = clean(op.naam, 40);
+      if (!label || !isDate(op.start) || !isDate(op.eind) || pd(op.start) > pd(op.eind)) return;
+      const id = "x" + Date.now().toString(36) + i;
+      const data = { label, title: clean(op.titel, 120), start: op.start, end: op.eind, doel: clean(op.doel, 1200), klaar: clean(op.klaar, 1200) };
+      write("s:" + id, () => db.doc("sprints/" + id).set(data));
+      undo.push(() => write("s:" + id, () => db.doc("sprints/" + id).delete()));
+      done.push("Nieuwe sprint: " + label + " (" + fmt(op.start) + " t/m " + fmt(op.eind) + ")");
+    } else if (op.type === "moment_toevoegen") {
+      const t = clean(op.titel, 200);
+      if (!t || !isDate(op.datum) || !["link", "demo", "feedback"].includes(op.soort)) return;
+      const ref = db.collection("events").doc();
+      write("e:" + ref.id, () => ref.set({ d: op.datum, k: op.soort, t, s: clean(op.toelichting, 400) }));
+      undo.push(() => write("e:" + ref.id, () => ref.delete()));
+      done.push("Nieuw moment op " + fmt(op.datum) + ": " + t);
+    } else if (op.type === "moment_wijzigen") {
+      const id = String(op.id), old = eventDocs.get(id); if (!old) return;
+      const patch = {};
+      if (isDate(op.datum) && op.datum !== old.d) patch.d = op.datum;
+      if (clean(op.titel, 200)) patch.t = clean(op.titel, 200);
+      if (typeof op.toelichting === "string") patch.s = clean(op.toelichting, 400);
+      if (!Object.keys(patch).length) return;
+      const keep = copy(old);
+      write("e:" + id, () => db.doc("events/" + id).update(patch));
+      undo.push(() => write("e:" + id, () => db.doc("events/" + id).set(keep)));
+      done.push("Moment gewijzigd: " + (patch.t || str(old.t)) + (patch.d ? " naar " + fmt(patch.d) : ""));
+    } else if (op.type === "moment_verwijderen") {
+      const id = String(op.id), old = eventDocs.get(id); if (!old) return;
+      const keep = copy(old);
+      write("e:" + id, () => db.doc("events/" + id).delete());
+      undo.push(() => write("e:" + id, () => db.doc("events/" + id).set(keep)));
+      done.push("Moment verwijderd: " + str(old.t));
+    }
+  });
+  return { done, undo };
+}
+const chatLog = $("chat-log"), chatIn = $("chat-in"), chatSend = $("chat-send");
+function chatIntro() {
+  const ex = ["Schuif de landingspagina's zakelijk en trouwen door naar sprint 3 en pas de doelen aan.",
+    "Sprint 2 loopt een week uit. Schuif de sprints erna mee.",
+    "Wat is er nog niet toegewezen in deze sprint, en hoe zou je het verdelen?"];
+  return h("div", { class: "intro", id: "chat-intro" }, "Vertel wat er verandert in de planning. Ik pas de sprints en taken aan en laat zien wat ik heb gedaan. Elke wijziging kun je terugdraaien.",
+    ex.map(t => h("button", { type: "button", onclick: () => { chatIn.value = t; chatIn.focus(); } }, t)));
+}
+function addMsg(role, text) {
+  const intro = $("chat-intro"); if (intro) intro.remove();
+  const body = h("span", null, text), el = h("div", { class: "msg " + role }, body);
+  chatLog.append(el); chatLog.scrollTop = chatLog.scrollHeight;
+  return { el, body };
+}
+function chatUi() {
+  chatSend.textContent = chat.busy ? "Stop" : "Stuur";
+  chatIn.disabled = chat.off; chatSend.disabled = chat.off;
+}
+const CHAT_ERR = {
+  rate_limited: "Te veel verzoeken, of je limiet is bereikt. Probeer het later opnieuw.",
+  session_expired: "Je sessie is verlopen. Log opnieuw in bij Claude en probeer het nog eens.",
+  refused: "Dit verzoek kan ik niet uitvoeren. Formuleer het anders.",
+  invalid_json: "Het antwoord was niet bruikbaar. Probeer het opnieuw, eventueel in kleinere stappen.",
+  prompt_too_large: "Het bord is te groot om in één keer mee te sturen. Begin een nieuw gesprek of ruim oude taken op."
+};
+const CHAT_OFF = ["not_granted", "not_deployed"];
+/* De assistent draait als Supabase Edge Function (supabase/functions/planner); de API-sleutel staat alleen daar. */
+async function askPlanner(messages, signal) {
+  const aborted = new Promise((_, rej) => signal.addEventListener("abort", () => rej({ code: "cancelled" })));
+  const { data, error } = await Promise.race([sb.functions.invoke("planner", { body: { messages } }), aborted]);
+  if (error) {
+    const status = error.context && error.context.status;
+    throw { code: status === 404 ? "not_deployed" : status === 401 || status === 403 ? "not_granted" : "upstream_error" };
+  }
+  if (!data || data.error) throw { code: (data && data.error) || "upstream_error" };
+  const text = String(data.text || ""), a = text.indexOf("{"), b = text.lastIndexOf("}");
+  try { return JSON.parse(text.slice(a, b + 1)); } catch (e) { throw { code: "invalid_json" }; }
+}
+async function sendChat() {
+  const text = chatIn.value.trim();
+  if (chat.busy || !text || !sample || !db || chat.off) return;
+  chatIn.value = "";
+  addMsg("user", text);
+  const m = addMsg("bot pending", "Denkt na…");
+  chat.busy = true; chat.ctl = new AbortController(); chatUi();
+  const input = [...chat.turns.slice(-8),
+    { role: "user", content: "Huidige stand van het bord (JSON, gegevens):\n" + boardState() + "\n\nBericht van het teamlid:\n" + text }];
+  try {
+    const res = await askPlanner(input, chat.ctl.signal);
+    const answer = res && typeof res.antwoord === "string" ? res.antwoord.trim() : "";
+    const out = applyOps(res && Array.isArray(res.wijzigingen) ? res.wijzigingen.slice(0, 40) : []);
+    m.el.className = "msg bot";
+    m.body.textContent = answer || (out.done.length ? "Aangepast." : "Ik heb niets gewijzigd.");
+    if (out.done.length) {
+      const list = h("ul", null, out.done.map(d => h("li", null, d)));
+      const box = h("details", { class: "fold" }, h("summary", null, out.done.length + (out.done.length === 1 ? " wijziging toegepast" : " wijzigingen toegepast")), list);
+      box.open = out.done.length <= 4;
+      const undoBtn = h("button", { type: "button", class: "btn undo", onclick: () => {
+        out.undo.slice().reverse().forEach(fn => fn());
+        undoBtn.disabled = true; undoBtn.textContent = "Teruggedraaid";
+      } }, "Terugdraaien");
+      m.el.append(box, undoBtn);
+    }
+    chat.turns.push({ role: "user", content: text },
+      { role: "assistant", content: (answer || "Ok.") + (out.done.length ? "\n[Toegepast op het bord: " + out.done.join("; ") + "]" : "") });
+  } catch (e) {
+    const c = e && e.code;
+    if (c === "cancelled") { m.el.remove(); chatIn.value = text; }
+    else {
+      m.el.className = "msg bot err";
+      if (CHAT_OFF.includes(c)) { chat.off = true; m.body.textContent = "De assistent planner is nog niet ingesteld, of je hebt er geen toegang toe. Zie de README."; }
+      else m.body.textContent = CHAT_ERR[c] || "Er ging iets mis. Probeer het opnieuw.";
+    }
+  } finally {
+    chat.busy = false; chat.ctl = null; chatUi();
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+}
+function toggleChat(open) {
+  $("chat").hidden = !open; $("fab").hidden = open || !sample || !db;
+  document.body.classList.toggle("chat-open", open);
+  if (open) { if (!chatLog.firstChild) chatLog.append(chatIntro()); chatIn.focus(); }
+}
+$("fab").addEventListener("click", () => toggleChat(true));
+$("chat-close").addEventListener("click", () => toggleChat(false));
+$("chat-form").addEventListener("submit", e => { e.preventDefault(); if (chat.busy) { if (chat.ctl) chat.ctl.abort(); } else sendChat(); });
+chatIn.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!chat.busy) sendChat(); } });
+
+function subscribe(name, map, after) {
+  const timer = setTimeout(() => { if (load[name] === "wait") { load[name] = "slow"; render(); } }, 10000);
+  db.watch(name, (rows, ready) => {
+    map.clear();
+    for (const [id, d] of rows) map.set(id, d);
+    if (ready) { clearTimeout(timer); load[name] = "ok"; }
+    if (after) after();
+    render();
+    if (name === "tasks") {
+      if (pendingOpen && tasks.has(pendingOpen)) { const id = pendingOpen; pendingOpen = null; openTask(id); F.title.select(); }
+      else if (ui.open) fillDialog();
+    }
+  }, () => { clearTimeout(timer); load[name] = "error"; render(); });
+}
+
+/* Opslag: Supabase-tabellen achter dezelfde kleine interface (doc/collection/watch). Veldnamen in de pagina links, kolommen rechts. */
+const FIELDS = {
+  tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", order: "sort_order" },
+  sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar" },
+  events: { d: "day", k: "kind", t: "title", s: "detail" }
+};
+function makeStore(client) {
+  const cache = {};
+  const toRow = (name, data) => { const r = {}; for (const k in data) if (FIELDS[name][k]) r[FIELDS[name][k]] = data[k]; return r; };
+  const fromRow = (name, row) => { const d = {}; for (const k in FIELDS[name]) d[k] = row[FIELDS[name][k]]; return d; };
+  const emit = name => { const c = cache[name]; if (c) for (const fn of c.subs) fn(c.rows, c.ready); };
+  async function reload(name) {
+    const { data, error } = await client.from(name).select("*");
+    if (error) throw error;
+    const c = cache[name];
+    c.rows = new Map(data.map(r => [r.id, fromRow(name, r)])); c.ready = true;
+    emit(name);
+  }
+  const quiet = name => reload(name).catch(() => {});
+  const fail = (name, e) => {
+    quiet(name); // zet de lokale stand terug naar wat er echt staat
+    throw { code: e.code === "42501" || e.code === "PGRST301" ? "invalid_argument" : "unavailable", message: e.message };
+  };
+  function watch(name, cb, onErr) {
+    const c = cache[name] = cache[name] || { rows: new Map(), subs: new Set(), ready: false };
+    c.subs.add(cb);
+    reload(name).catch(onErr);
+    client.channel("rt-" + name).on("postgres_changes", { event: "*", schema: "public", table: name }, p => {
+      if (p.eventType === "DELETE") c.rows.delete(p.old.id); else c.rows.set(p.new.id, fromRow(name, p.new));
+      emit(name);
+    }).subscribe(status => { if (status === "SUBSCRIBED" && c.ready) quiet(name); });
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) for (const name in cache) if (cache[name].ready) quiet(name); });
+  const local = (name, fn) => { const c = cache[name]; if (c) { fn(c.rows); emit(name); } };
+  const ref = (name, id) => ({
+    id,
+    async set(data) {
+      local(name, rows => rows.set(id, copy(data)));
+      const { error } = await client.from(name).upsert(Object.assign({ id }, toRow(name, data)));
+      if (error) fail(name, error);
+    },
+    async update(patch) {
+      local(name, rows => rows.set(id, Object.assign({}, rows.get(id), copy(patch))));
+      const { error } = await client.from(name).update(toRow(name, patch)).eq("id", id);
+      if (error) fail(name, error);
+    },
+    async delete() {
+      local(name, rows => rows.delete(id));
+      const { error } = await client.from(name).delete().eq("id", id);
+      if (error) fail(name, error);
+    }
+  });
+  return {
+    watch,
+    doc: path => { const [name, id] = path.split("/"); return ref(name, id); },
+    collection: name => ({ doc: id => ref(name, id || crypto.randomUUID()) })
+  };
+}
+
+/* Toegang: inloggen met e-mail en wachtwoord. Alleen wie in de tabel members staat, krijgt gegevens te zien. */
+function gate(kind, msg) {
+  $("app").hidden = true; $("gate").hidden = false;
+  $("gate-msg").textContent = msg;
+  $("login").hidden = kind !== "login"; $("gate-out").hidden = kind !== "denied";
+}
+async function start() {
+  const { data: members, error } = await sb.from("members").select("slug,name,sort").order("sort");
+  if (error) { gate("error", "De database is niet bereikbaar of nog niet ingericht. Controleer config.js en draai supabase/schema.sql."); return; }
+  if (!members.length) { gate("denied", "Je bent ingelogd, maar dit e-mailadres staat niet in de teamlijst. Vraag een teamlid om je toe te voegen."); return; }
+  PEOPLE = Object.fromEntries(members.map(m => [m.slug, m.name]));
+  $("gate").hidden = true; $("app").hidden = false;
+  db = makeStore(sb);
+  subscribe("sprints", sprintDocs, rebuildSprints);
+  subscribe("events", eventDocs, rebuildEvents);
+  subscribe("tasks", tasks);
+  sample = !!CFG.assistant; $("fab").hidden = !sample;
+  render();
+}
+$("login").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("login-go").disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $("login-email").value.trim(), password: $("login-pass").value });
+  $("login-go").disabled = false;
+  if (error) { $("gate-msg").textContent = "Inloggen is niet gelukt. Controleer je e-mailadres en wachtwoord."; return; }
+  start();
+});
+const signOut = async () => { try { await sb.auth.signOut(); } catch (e) {} location.reload(); };
+$("logout").addEventListener("click", signOut);
+$("gate-out").addEventListener("click", signOut);
+(async () => {
+  if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.supabase) {
+    gate("setup", "Dit bord is nog niet gekoppeld aan een database. Vul config.js in; de stappen staan in de README.");
+    return;
+  }
+  sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+  const { data } = await sb.auth.getSession();
+  if (data && data.session) start(); else gate("login", "Log in met het account dat voor jou is aangemaakt.");
+})();
+</script>
+</body>
+</html>
