@@ -87,8 +87,17 @@ Op `portal.html` ziet DNLS de stand van zaken: de lopende sprint, wat we van DNL
 
 1. Draai `supabase/portal.sql` in Supabase > SQL Editor.
 2. Zet onder Authentication "Allow new users to sign up" uit. Een vreemd account ziet ook zonder deze stap niets.
+3. Zet het portaal online: `portal.html` staat in de repo en wordt met GitHub Pages gepubliceerd, net als het bord. Het voorbeeld `portal-voorbeeld.html` bevat alleen neutrale teksten, geen gegevens uit de planning. Het toont een demo-code (`dnls-voorbeeld`) en is een mockup; die code staat in de broncode en beschermt niets.
 
-**Zichtbaar maken** (nog zonder beheerpagina; voorbeelden in de SQL Editor):
+**Beheren** via `portal-beheer.html`. Die pagina vraagt de teamcode van het bord en laat je:
+
+- kiezen welke sprints, taken en momenten DNLS ziet, met een korte toelichting voor DNLS;
+- vragen, berichten en links klaarzetten (direct zichtbaar of eerst als concept), met een datum waarvoor je antwoord graag wilt;
+- feedback van DNLS lezen en als verwerkt markeren. Feedback komt in de tabel `portal_feedback` te staan; DNLS ziet die van zichzelf niet terug.
+
+Het beheer en de SQL hieronder doen hetzelfde. Gebruik de SQL alleen als de pagina niet werkt.
+
+**Zichtbaar maken met SQL** (voorbeelden in de SQL Editor):
 
 ```sql
 -- Een sprint, een taak en een moment zichtbaar maken, met de tekst voor DNLS

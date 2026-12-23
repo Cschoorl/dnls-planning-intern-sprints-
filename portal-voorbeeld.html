@@ -81,6 +81,15 @@ main { display: flex; flex-direction: column; gap: 56px; }
 .post { white-space: pre-wrap; max-width: 68ch; }
 .post + .muted { font-size: 14px; }
 
+textarea { border: 1px solid #8a9a9f; border-radius: 8px; padding: 10px 12px; width: 100%; font: inherit; font-size: 16px; resize: vertical; background: var(--bg); }
+.q { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
+.q:last-child { border-bottom: 1px solid var(--line); }
+.q > b { font-weight: 600; }
+.answers { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--tint); display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.answers p { margin: 2px 0 0; color: var(--muted); white-space: pre-wrap; }
+.reply { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; }
+.reply-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.reply-foot p { margin: 0; font-size: 14px; }
 details { border-top: 1px solid var(--line); }
 details:last-of-type { border-bottom: 1px solid var(--line); }
 summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; gap: 4px 16px; align-items: center; padding: 16px 0; }
@@ -144,7 +153,7 @@ dialog form { margin-top: 16px; }
     <div class="foot"><button type="button" class="link" id="pw-x">Sluiten</button><button class="btn">Opslaan</button></div>
   </form>
 </dialog>
-<script>window.PORTAL_DEMO={"name": "Voorbeeldklant", "sprints": [{"id": "s1", "label": "Sprint 1", "start": "2027-01-04", "end": "2027-01-17", "title": "Voorbeeld: eerste fase", "note": "Aan het eind van deze sprint kiezen jullie een richting."}, {"id": "s2", "label": "Sprint 2", "start": "2027-01-18", "end": "2027-01-31", "title": "Voorbeeld: tweede fase", "note": ""}, {"id": "s3", "label": "Sprint 3", "start": "2027-02-01", "end": "2027-02-14", "title": "Voorbeeld: derde fase", "note": ""}], "tasks": [{"sprint": "s1", "title": "Voorbeeldonderdeel A", "status": "done", "note": "", "due": null, "for_client": false}, {"sprint": "s1", "title": "Voorbeeldonderdeel B", "status": "doing", "note": "Toelichting bij onderdeel B.", "due": null, "for_client": false}, {"sprint": "s1", "title": "Voorbeeldonderdeel C", "status": "todo", "note": "", "due": null, "for_client": false}, {"sprint": "s2", "title": "Voorbeeldonderdeel D", "status": "todo", "note": "", "due": null, "for_client": false}, {"sprint": "s1", "title": "Keuze voor voorbeeldrichting A of B", "status": "todo", "note": "We laten er twee zien.", "due": "2027-01-15", "for_client": true}, {"sprint": "s1", "title": "Aanlevering van voorbeeldmateriaal", "status": "todo", "note": "Een kleine selectie is genoeg.", "due": "2027-01-22", "for_client": true}], "events": [{"day": "2027-01-12", "kind": "demo", "title": "Demo 1: twee voorbeeldrichtingen", "note": ""}, {"day": "2027-01-15", "kind": "feedback", "title": "Feedback op de voorbeeldrichtingen", "note": ""}, {"day": "2027-01-26", "kind": "demo", "title": "Demo 2: voorbeeld van de volgende sprint", "note": ""}], "posts": [{"kind": "update", "title": "", "url": "", "created_at": "2026-12-23T12:00:00Z", "body": "Dit is een voorbeeldbericht. Zo ziet een update aan de klant eruit."}]}</script>
+<script>window.PORTAL_DEMO={"name": "Voorbeeldklant", "sprints": [{"id": "s1", "label": "Sprint 1", "start": "2027-01-04", "end": "2027-01-17", "title": "Voorbeeld: eerste fase", "note": "Aan het eind van deze sprint kiezen jullie een richting."}, {"id": "s2", "label": "Sprint 2", "start": "2027-01-18", "end": "2027-01-31", "title": "Voorbeeld: tweede fase", "note": ""}, {"id": "s3", "label": "Sprint 3", "start": "2027-02-01", "end": "2027-02-14", "title": "Voorbeeld: derde fase", "note": ""}], "tasks": [{"sprint": "s1", "title": "Voorbeeldonderdeel A", "status": "done", "note": "", "due": null, "for_client": false}, {"sprint": "s1", "title": "Voorbeeldonderdeel B", "status": "doing", "note": "Toelichting bij onderdeel B.", "due": null, "for_client": false}, {"sprint": "s1", "title": "Voorbeeldonderdeel C", "status": "todo", "note": "", "due": null, "for_client": false}, {"sprint": "s2", "title": "Voorbeeldonderdeel D", "status": "todo", "note": "", "due": null, "for_client": false}, {"sprint": "s1", "title": "Keuze voor voorbeeldrichting A of B", "status": "todo", "note": "We laten er twee zien.", "due": "2027-01-15", "for_client": true}, {"sprint": "s1", "title": "Aanlevering van voorbeeldmateriaal", "status": "todo", "note": "Een kleine selectie is genoeg.", "due": "2027-01-22", "for_client": true}], "events": [{"day": "2027-01-12", "kind": "demo", "title": "Demo 1: twee voorbeeldrichtingen", "note": ""}, {"day": "2027-01-15", "kind": "feedback", "title": "Feedback op de voorbeeldrichtingen", "note": ""}, {"day": "2027-01-26", "kind": "demo", "title": "Demo 2: voorbeeld van de volgende sprint", "note": ""}], "vragen": [{"id": "v1", "title": "Keuze voor voorbeeldrichting A of B", "body": "Welke richting spreekt het meest aan? Een korte reactie is genoeg.", "due": "2027-01-15", "created_at": "2026-12-23T12:00:00Z", "answers": []}], "posts": [{"kind": "update", "title": "", "url": "", "created_at": "2026-12-23T12:00:00Z", "body": "Dit is een voorbeeldbericht. Zo ziet een update aan de klant eruit."}]}</script>
 <script>
 /* Klantportaal. Deze pagina bevat geen gegevens en geen regels over wat zichtbaar is: dat bepaalt de database
    (portal_overview in supabase/portal.sql). Met #voorbeeld ziet het team hetzelfde beeld, met de teamcode van het sprintbord. */
@@ -185,6 +194,7 @@ function render(data) {
   const work = data.tasks.filter(t => !t.for_client), asks = data.tasks.filter(t => t.for_client);
   const openAsks = asks.filter(t => t.status !== "done").sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
   const coming = data.events.filter(e => pd(e.day) >= today);
+  const vragen = data.vragen || [];
   const updates = data.posts.filter(p => p.kind === "update" && p.body), docs = data.posts.filter(p => p.kind === "link" && /^https:\/\//.test(p.url));
   const count = s => { const l = work.filter(t => t.sprint === s.id); return l.length ? l.filter(t => t.status === "done").length + " van " + l.length + " klaar" : ""; };
 
@@ -228,9 +238,42 @@ function render(data) {
   const doc = docs.length ? h("section", { class: "sec docs" }, h("h2", null, "Documenten en links"),
     h("ul", { class: "rows" }, docs.map(p => h("li", null, h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer" }, p.title || p.url), p.body ? h("p", null, p.body) : null)))) : null;
 
+  /* Vragen van het team en feedback van DNLS. Het portaal stuurt alleen; het team leest de feedback in het beheer. */
+  const sendFb = async (ref, text, btn, note) => {
+    const body = text.value.trim(); if (!body) { note.textContent = "Schrijf eerst iets."; return; }
+    if (DEMO || !sb) { note.textContent = "Voorbeeld: in de echte versie gaat dit naar het team."; return; }
+    btn.disabled = true; note.textContent = "Versturen…";
+    const { error } = await sb.rpc("portal_feedback_send", { p_ref: ref, p_body: body });
+    btn.disabled = false;
+    if (error) { note.textContent = "Versturen lukt nu niet. Probeer het later opnieuw."; return; }
+    text.value = ""; note.textContent = "Verstuurd. Dank je wel, het team leest het.";
+    loadPage();
+  };
+  const vraagSec = vragen.length ? h("section", { class: "sec" }, h("h2", null, "Vragen aan jullie"),
+    vragen.map(v => {
+      const text = h("textarea", { rows: 3, "aria-label": "Jullie reactie op: " + v.title, placeholder: "Jullie reactie" });
+      const note = h("p", { class: "muted", role: "status" });
+      const btn = h("button", { class: "btn", type: "button" }, "Versturen");
+      btn.addEventListener("click", () => sendFb(v.id, text, btn, note));
+      return h("div", { class: "q" }, h("b", null, v.title),
+        v.due ? h("span", { class: "due" }, "uiterlijk " + lang(pd(v.due))) : null,
+        v.body ? h("p", null, v.body) : null,
+        (v.answers || []).length ? h("ul", { class: "answers" }, v.answers.map(a => h("li", null, h("b", null, a.name || "Jullie"), " · " + kort(new Date(a.created_at)), h("p", null, a.body)))) : null,
+        h("label", { class: "reply" }, h("span", { class: "lbl" }, "Reactie"), text),
+        h("div", { class: "reply-foot" }, btn, note));
+    })) : null;
+  const gText = h("textarea", { rows: 4, "aria-label": "Algemene feedback", placeholder: "Wat wil je kwijt aan het team?" });
+  const gNote = h("p", { class: "muted", role: "status" });
+  const gBtn = h("button", { class: "btn", type: "button" }, "Feedback versturen");
+  gBtn.addEventListener("click", () => sendFb("", gText, gBtn, gNote));
+  const fbSec = h("section", { class: "sec", id: "feedback" }, h("h2", null, "Feedback"),
+    h("p", { class: "muted" }, "Iets opvallends, een vraag of een wens? Laat het hier achter. Het team leest het en reageert."),
+    h("label", { class: "reply" }, h("span", { class: "lbl" }, "Feedback"), gText),
+    h("div", { class: "reply-foot" }, gBtn, gNote));
+
   $("page").replaceChildren(...[
     PREVIEW || DEMO ? h("div", { class: "preview" }, h("div", { class: "wrap" }, DEMO ? "Voorbeeld met neutrale teksten. Niet gekoppeld aan een database." : "Voorbeeld voor het team: precies dit ziet de klant na het inloggen.")) : null,
-    hero, h("main", { class: "wrap" }, h("div", { class: "two" }, askSec, daySec), news, plan, doc)].filter(Boolean));
+    hero, h("main", { class: "wrap" }, h("div", { class: "two" }, askSec, daySec), vraagSec, news, plan, doc, fbSec)].filter(Boolean));
   $("gate").hidden = true; $("page").hidden = false;
 }
 function fold(key, open, summary, ...kids) {
