@@ -27,7 +27,7 @@ Er zijn geen accounts. Iedereen vult één keer per apparaat dezelfde teamcode i
 |---|---|---|
 | Pagina | `index.html` | Bord, agenda, userflows, taakvenster en chat. Geen build-stap. |
 | Koppeling | `config.js` | Supabase-URL en de publieke sleutel. |
-| Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `flows`, `access` en de toegangsregels. |
+| Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `access` en de toegangsregels. |
 | Assistent | `supabase/functions/planner/` | Edge Function die Claude aanroept. De API-sleutel staat alleen daar. |
 | Startgegevens | `private/` | Niet in git. Staat lokaal bij Caesar, samen met de teamcode. |
 
@@ -63,11 +63,9 @@ Een naam toevoegen aan het toewijsmenu: een rij in de tabel `team` (korte id, na
 
 ## Userflows
 
-Het tabblad Userflows toont per onderdeel (website, adverteerdersportaal, CRM en CMS) wie wat doet, met een overzicht van gebruikers en een lijst open vragen. Klik op "Bewerken" om tekst en stappen aan te passen, te verplaatsen of te verwijderen. Iedereen met de teamcode ziet de wijziging.
+Het tabblad Userflows toont per onderdeel (website, adverteerdersportaal, CRM en CMS) wie wat doet, met een overzicht van gebruikers en een lijst open vragen. Klik op een stap om die aan te passen, of op "Bewerken" voor de hele flow. Iedereen met de teamcode ziet de wijziging.
 
-Zonder de tabel `flows` toont de pagina `flows.json` uit deze repository. Aanpassen kan dan alleen in dat bestand.
-
-Bewerken op het bord aanzetten: draai eenmalig `supabase/userflows.sql` in Supabase > SQL Editor. Dat maakt de tabel en vult hem. Vanaf dat moment is de tabel leidend en wordt `flows.json` niet meer gebruikt. Opnieuw draaien overschrijft niets.
+De beginversie staat in `flows.json`. Wijzigingen op het bord staan in de tabel `tasks`, als rijen met `sprint = '_userflows'`, en gaan voor op `flows.json`. Die rijen verschijnen niet tussen de taken. Er is geen extra tabel nodig.
 
 ## Lokaal draaien
 

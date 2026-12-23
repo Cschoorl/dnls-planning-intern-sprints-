@@ -291,6 +291,8 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 .steps > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .steps > li:not(:last-child)::after { content: "→"; position: absolute; right: -19px; top: 18px; color: var(--muted); font-size: 14px; line-height: 1; }
 .step { border-radius: 10px; padding: 9px 11px; border: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; min-height: 58px; }
+.step[role="button"] { cursor: pointer; }
+.step[role="button"]:hover { border-color: var(--muted); }
 .step small { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
 .step.branch { margin-left: 14px; min-height: 0; position: relative; font-size: 12px; }
 .step.branch::before { content: ""; position: absolute; left: -10px; top: -7px; width: 9px; height: 20px; border-left: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); }
@@ -655,16 +657,39 @@ function render() {
   $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : renderBoard());
 }
 
-/* Userflows: gebruikers, flows en open vragen. Ze komen uit de tabel flows. Bestaat die nog niet, dan toont de pagina flows.json, zonder bewerken. */
-async function flowsFromFile() {
+/* Userflows: gebruikers, flows en open vragen. De beginversie staat in flows.json. Wat iemand op het bord aanpast, staat als rij
+   "flow:<code>" in de tabel tasks, bij de verzonnen sprint "_userflows", zodat het niet tussen de taken verschijnt. Zo'n rij gaat voor op flows.json. */
+const FLOW_SPRINT = "_userflows", FLOW_GONE = "_verwijderd";
+const flowBase = new Map(), flowRows = new Map();
+function splitFlows() {
+  flowRows.clear();
+  for (const [id, t] of [...tasks]) if (t.sprint === FLOW_SPRINT) { tasks.delete(id); flowRows.set(id.replace(/^flow:/, ""), t); }
+  buildFlows();
+}
+function buildFlows() {
+  flowDocs.clear();
+  for (const [id, f] of flowBase) flowDocs.set(id, f);
+  for (const [id, t] of flowRows) {
+    if (t.track === FLOW_GONE) flowDocs.delete(id);
+    else flowDocs.set(id, { part: t.track, title: str(t.title), who: str(t.owner), note: str(t.notes), steps: stepsOf({ steps: t.subs }), order: Number(t.order) || 0 });
+  }
+}
+async function loadFlowBase() {
   try {
     const res = await fetch("flows.json", { cache: "no-cache" });
-    if (!res.ok) return;
-    const rows = await res.json();
-    flowDocs.clear();
-    for (const r of rows) { const d = Object.assign({}, r); delete d.id; flowDocs.set(r.id, d); }
-    load.flows = "file"; render();
-  } catch (e) {}
+    if (!res.ok) throw new Error(res.status);
+    for (const f of await res.json()) flowBase.set(f.id, { part: f.part, title: str(f.title), who: str(f.who), note: str(f.note), steps: stepsOf(f), order: Number(f.order) || 0 });
+    load.flows = "ok";
+  } catch (e) { load.flows = "error"; }
+  buildFlows(); render();
+}
+const canEditFlows = () => load.flows === "ok" && load.tasks === "ok";
+const flowRow = f => ({ title: f.title, sprint: FLOW_SPRINT, track: f.part, status: "todo", owner: f.who, subs: f.steps, notes: f.note, added: true, order: f.order });
+const saveFlow = (id, f) => write("f:" + id, () => db.doc("tasks/flow:" + id).set(flowRow(f)));
+function removeFlow(id) {
+  const f = flowDocs.get(id); if (!f) return;
+  if (flowBase.has(id)) saveFlow(id, Object.assign({}, f, { part: FLOW_GONE })); // staat in flows.json, dus onthouden dat hij weg is
+  else write("f:" + id, () => db.doc("tasks/flow:" + id).delete());
 }
 const PARTS = { gebruikers: "Gebruikers", website: "Website", portaal: "Adverteerdersportaal", crm: "CRM", cms: "CMS", aanvraag: "Aanvraag", vragen: "Open vragen" };
 const PREFIX = { gebruikers: "G", website: "W", portaal: "P", crm: "C", cms: "M", aanvraag: "A", vragen: "V" };
@@ -680,15 +705,17 @@ function goFlow(id) {
   goPart(f.part);
   const el = $("flow-" + id); if (el) el.scrollIntoView({ block: "start" });
 }
-function stepBox(s) {
-  return h("div", { class: "step k-" + s.k + (s.side ? " branch" : "") }, h("small", null, (s.p ? s.p + " · " : "") + SOORT[s.k]), s.t);
+function stepBox(s, f) {
+  const edit = canEditFlows() ? () => openFlow(f.id, f.part, s.i) : null;
+  return h("div", { class: "step k-" + s.k + (s.side ? " branch" : ""), role: edit && "button", tabindex: edit && "0", title: edit && "Klik om aan te passen", onclick: edit || (() => {}),
+    onkeydown: e => { if (edit && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); edit(); } } }, h("small", null, (s.p ? s.p + " · " : "") + SOORT[s.k]), s.t);
 }
 function flowSteps(f) {
   const groups = [];
-  for (const s of stepsOf(f)) { if (s.side && groups.length) groups[groups.length - 1].push(s); else groups.push([Object.assign({}, s, { side: false })]); }
-  return groups.length ? h("ol", { class: "steps" }, groups.map(g => h("li", null, g.map(stepBox)))) : h("div", { class: "empty" }, "Nog geen stappen");
+  for (const s of stepsOf(f).map((x, i) => Object.assign(x, { i }))) { if (s.side && groups.length) groups[groups.length - 1].push(s); else groups.push([Object.assign({}, s, { side: false })]); }
+  return groups.length ? h("ol", { class: "steps" }, groups.map(g => h("li", null, g.map(s => stepBox(s, f))))) : h("div", { class: "empty" }, "Nog geen stappen");
 }
-const editBtn = (f, label) => load.flows !== "ok" ? null : h("button", { type: "button", class: "btn small", "aria-label": "Bewerk " + f.id, onclick: () => openFlow(f.id, f.part) }, label || "Bewerken");
+const editBtn = (f, label) => !canEditFlows() ? null : h("button", { type: "button", class: "btn small", "aria-label": "Bewerk " + f.id, onclick: () => openFlow(f.id, f.part) }, label || "Bewerken");
 /* Codes als W1 in de tekst van een gebruiker worden links naar die flow, verdeeld over de onderdelen. */
 function userRow(f) {
   const codes = str(f.note).split(/[\s,]+/).filter(Boolean);
@@ -697,11 +724,11 @@ function userRow(f) {
 }
 function renderFlows() {
   const tabs = h("div", { class: "tools" }, Object.keys(PARTS).map(p => h("button", { type: "button", class: "chip", "aria-pressed": String(ui.part === p), onclick: () => goPart(p) }, PARTS[p], h("span", { class: "n" }, flowsOf(p).length))),
-    h("button", { type: "button", class: "btn primary push", hidden: load.flows !== "ok", onclick: () => openFlow(null, ui.part) }, ui.part === "gebruikers" ? "+ Gebruiker" : ui.part === "vragen" ? "+ Vraag" : "+ Flow"));
+    h("button", { type: "button", class: "btn primary push", hidden: !canEditFlows(), onclick: () => openFlow(null, ui.part) }, ui.part === "gebruikers" ? "+ Gebruiker" : ui.part === "vragen" ? "+ Vraag" : "+ Flow"));
   const list = flowsOf(ui.part);
   let body;
-  if (load.flows === "error") body = h("div", { class: "empty" }, "De userflows zijn nog niet bereikbaar. Is de tabel flows al aangemaakt in Supabase? Zie de README, onder Userflows.");
-  else if (load.flows !== "ok" && load.flows !== "file") body = h("div", { class: "empty" }, "Userflows laden…");
+  if (load.flows === "error") body = h("div", { class: "empty" }, "De userflows konden niet worden geladen. Ververs de pagina.");
+  else if (load.flows !== "ok") body = h("div", { class: "empty" }, "Userflows laden…");
   else if (!list.length) body = h("div", { class: "empty" }, "Hier staat nog niets. Voeg iets toe met de knop rechtsboven.");
   else if (ui.part === "gebruikers") body = h("div", { class: "tbl" }, h("table", null,
     h("thead", null, h("tr", null, ["Gebruiker", "Wat diegene wil", "Website", "Portaal", "CRM", "CMS", "Aanvraag", ""].map(t => h("th", null, t)))), h("tbody", null, list.map(userRow))));
@@ -712,11 +739,11 @@ function renderFlows() {
     h("div", { class: "flow-top" }, h("span", { class: "code" }, f.id), h("h3", null, str(f.title)), editBtn(f)),
     f.who ? h("p", null, "Wie: " + f.who) : null, flowSteps(f), f.note ? h("p", null, f.note) : null)));
   return h("div", { class: "flows" }, tabs, isFlow(ui.part) ? h("div", { class: "legend" }, Object.keys(SOORT).map(k => h("span", null, h("i", { class: "k-" + k }), SOORT[k]))) : null,
-    load.flows === "file" ? h("div", { class: "note" }, "Bewerken op deze pagina kan zodra de tabel flows in Supabase staat. Tot die tijd komen de flows uit flows.json in de repository.") : null, body);
+    body);
 }
 
 const fdlg = $("fdlg");
-function openFlow(id, part) {
+function openFlow(id, part, at) {
   const start = id ? flowDocs.get(id) : null;
   if (id && !start) return;
   const before = JSON.stringify(start), flow = isFlow(part), user = part === "gebruikers";
@@ -736,7 +763,8 @@ function openFlow(id, part) {
       h("div", { class: "opts" },
         h("select", { "aria-label": "Soort stap " + (i + 1), onchange: e => { s.k = e.target.value; } }, Object.keys(SOORT).map(k => h("option", { value: k, selected: s.k === k }, SOORT[k]))),
         h("input", { type: "text", maxlength: 60, value: s.p, placeholder: "Door wie (mag leeg)", "aria-label": "Door wie, stap " + (i + 1), oninput: e => { s.p = e.target.value; } }),
-        h("label", null, h("input", { type: "checkbox", checked: s.side, onchange: e => { s.side = e.target.checked; } }), "Zijstap bij de stap erboven")));
+        h("label", null, h("input", { type: "checkbox", checked: s.side, onchange: e => { s.side = e.target.checked; } }), "Zijstap bij de stap erboven"),
+        h("button", { type: "button", class: "link", onclick: () => { steps.splice(i + 1, 0, { t: "", k: "voorstel", side: false, p: "" }); draw(); listEl.querySelectorAll("textarea")[i + 1].focus(); } }, "+ Stap hieronder")));
   }), h("button", { type: "button", class: "btn small", onclick: () => { steps.push({ t: "", k: "voorstel", side: false, p: "" }); draw(); const a = listEl.querySelectorAll("textarea"); a[a.length - 1].focus(); } }, "+ Stap"));
   if (flow) draw();
   const save = () => {
@@ -748,17 +776,17 @@ function openFlow(id, part) {
       if (JSON.stringify(flowDocs.get(id)) !== before && !fdlg.dataset.sure) {
         fdlg.dataset.sure = "1"; toast("Een ander heeft dit intussen aangepast. Klik nog eens op Opslaan om die versie te vervangen."); return;
       }
-      write("f:" + id, () => db.doc("flows/" + id).update(data));
+      saveFlow(id, Object.assign({}, flowDocs.get(id), data));
     } else {
-      const nums = [...flowDocs.keys()].map(k => k.startsWith(PREFIX[part]) ? Number(k.slice(1)) || 0 : 0), nid = PREFIX[part] + (Math.max(0, ...nums) + 1);
+      const nums = [...flowBase.keys(), ...flowRows.keys()].map(k => k.startsWith(PREFIX[part]) ? Number(k.slice(1)) || 0 : 0), nid = PREFIX[part] + (Math.max(0, ...nums) + 1);
       data.part = part; data.order = Math.max(0, ...flowsOf(part).map(f => Number(f.order) || 0)) + 1;
-      write("f:" + nid, () => db.doc("flows/" + nid).set(data));
+      saveFlow(nid, data);
     }
     fdlg.close();
   };
   const del = h("button", { type: "button", class: "btn danger", onclick: () => {
     if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Zeker weten? Klik nog eens"; return; }
-    write("f:" + id, () => db.doc("flows/" + id).delete()); fdlg.close();
+    removeFlow(id); fdlg.close();
   } }, "Verwijderen");
   delete fdlg.dataset.sure;
   fdlg.replaceChildren(h("div", { class: "dlg" },
@@ -768,6 +796,8 @@ function openFlow(id, part) {
     h("label", { class: "f" }, h("span", { class: "lbl" }, user ? "Codes van de flows, bijvoorbeeld W1, C2" : part === "vragen" ? "Antwoord" : "Toelichting"), note),
     h("div", { class: "dlg-foot" }, id ? del : h("span"), h("button", { type: "button", class: "btn primary", onclick: save }, "Opslaan"))));
   fdlg.showModal();
+  const field = at == null ? null : listEl.querySelectorAll("textarea")[at];
+  if (field) { field.focus(); field.closest(".steprow").scrollIntoView({ block: "center" }); }
 }
 
 /* Taakvenster */
@@ -1089,15 +1119,14 @@ function subscribe(name, map, after) {
       if (pendingOpen && tasks.has(pendingOpen)) { const id = pendingOpen; pendingOpen = null; openTask(id); F.title.select(); }
       else if (ui.open) fillDialog();
     }
-  }, () => { clearTimeout(timer); load[name] = "error"; render(); if (name === "flows") flowsFromFile(); });
+  }, () => { clearTimeout(timer); load[name] = "error"; render(); });
 }
 
 /* Opslag: Supabase-tabellen achter een kleine interface (doc/collection/watch). Veldnamen in de pagina links, kolommen rechts. */
 const FIELDS = {
   tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", order: "sort_order" },
   sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar" },
-  events: { d: "day", k: "kind", t: "title", s: "detail" },
-  flows: { part: "part", title: "title", who: "who", note: "note", steps: "steps", order: "sort_order" }
+  events: { d: "day", k: "kind", t: "title", s: "detail" }
 };
 function makeStore(client, room) {
   const cache = {}, timers = {};
@@ -1187,8 +1216,8 @@ async function start(code) {
   db = makeStore(sb, await roomOf(code));
   subscribe("sprints", sprintDocs, rebuildSprints);
   subscribe("events", eventDocs, rebuildEvents);
-  subscribe("tasks", tasks);
-  subscribe("flows", flowDocs);
+  subscribe("tasks", tasks, splitFlows);
+  loadFlowBase();
   sample = !!CFG.assistant; $("fab").hidden = !sample;
   render();
 }
