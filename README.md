@@ -63,9 +63,15 @@ Een naam toevoegen aan het toewijsmenu: een rij in de tabel `team` (korte id, na
 
 ## Userflows
 
-Het tabblad Userflows toont per onderdeel (website, adverteerdersportaal, CRM en CMS) wie wat doet, met een overzicht van gebruikers en een lijst open vragen. Klik op een stap om die aan te passen, of op "Bewerken" voor de hele flow. Iedereen met de teamcode ziet de wijziging.
+Het tabblad Userflows is een vrij bord, met een eigen bord voor gebruikers, website, adverteerdersportaal, CRM, CMS, de aanvraag en open vragen.
 
-De beginversie staat in `flows.json`. Wijzigingen op het bord staan in de tabel `tasks`, als rijen met `sprint = '_userflows'`, en gaan voor op `flows.json`. Die rijen verschijnen niet tussen de taken. Er is geen extra tabel nodig.
+- **Verplaatsen:** sleep een blok. Sleep een vak aan de titel, dan gaat de inhoud mee.
+- **Typen:** dubbelklik op een blok, tekst, titel of pijl. Dubbelklik op een lege plek voor een nieuw blok.
+- **Pijl:** selecteer een blok en sleep vanaf een oranje punt naar een ander blok. Laat je los op een lege plek, dan komt daar een nieuw blok.
+- **Bord verschuiven:** scrol, of sleep met de spatiebalk ingedrukt. Zoomen: Ctrl of Cmd met scrollen, of knijpen.
+- **Meer blokken kiezen:** sleep een kader, of klik met Shift. Ook kopiëren, plakken, dupliceren, verwijderen en ongedaan maken werken met de bekende toetsen.
+
+De beginversie staat in `flows.json`. Alles wat iemand aanpast, staat als eigen rij in de tabel `tasks` met `sprint = '_canvas'` en gaat voor op `flows.json`. Die rijen verschijnen niet tussen de taken. Er is geen extra tabel nodig.
 
 ## Lokaal draaien
 

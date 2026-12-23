@@ -276,41 +276,72 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 .gate-card p { margin: 0; color: var(--muted); }
 .gate-card form { display: flex; flex-direction: column; gap: 10px; }
 .gate-card label { display: flex; flex-direction: column; gap: 4px; }
-/* Userflows: per flow een kaart, stappen van links naar rechts, zijstappen onder de stap waar ze bij horen. */
-.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+/* Userflows: vrij bord */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; }
-.flows { display: flex; flex-direction: column; gap: 14px; }
-.flow { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; scroll-margin-top: 16px; }
-.flow-top { display: flex; gap: 10px; align-items: baseline; }
-.flow-top h3 { font-family: var(--display); font-size: 17px; font-weight: 600; margin: 0; overflow-wrap: anywhere; min-width: 0; }
-.flow-top .btn { margin-left: auto; flex: none; }
-.code { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--muted); }
-.flow p { margin: 0; color: var(--muted); max-width: 90ch; white-space: pre-wrap; overflow-wrap: anywhere; }
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px 24px; align-items: start; }
-.steps > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.steps > li:not(:last-child)::after { content: "→"; position: absolute; right: -19px; top: 18px; color: var(--muted); font-size: 14px; line-height: 1; }
-.step { border-radius: 10px; padding: 9px 11px; border: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; min-height: 58px; }
-.step[role="button"] { cursor: pointer; }
-.step[role="button"]:hover { border-color: var(--muted); }
-.step small { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
-.step.branch { margin-left: 14px; min-height: 0; position: relative; font-size: 12px; }
-.step.branch::before { content: ""; position: absolute; left: -10px; top: -7px; width: 9px; height: 20px; border-left: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); }
-.k-nu { background: var(--overig-soft); } .k-stijn { background: var(--dev-soft); } .k-voorstel { background: var(--data-soft); } .k-open { background: var(--dnls-soft); }
-.step.k-nu small { color: var(--overig); } .step.k-stijn small { color: var(--dev); } .step.k-voorstel small { color: var(--data); } .step.k-open small { color: var(--dnls); }
 .legend .k-nu { background: var(--overig); } .legend .k-stijn { background: var(--dev); } .legend .k-voorstel { background: var(--data); } .legend .k-open { background: var(--dnls); }
-.tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.tbl table { border-collapse: collapse; width: 100%; min-width: 760px; }
-.tbl th, .tbl td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-.tbl tr:last-child td { border-bottom: 0; }
-.tbl th { font-size: 12px; color: var(--muted); font-weight: 600; }
-.tbl td .link { margin-right: 8px; font-family: var(--mono); font-size: 12px; }
-.steprow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 10px; background: var(--sunk); border-radius: 10px; }
-.steprow textarea { min-height: 54px; }
-.steprow .opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; }
-.steprow .opts select, .steprow .opts input[type="text"] { width: auto; min-width: 0; flex: 0 1 170px; padding: 4px 8px; }
-.steprow .mv { display: flex; flex-direction: column; }
-.steprow label { display: inline-flex; gap: 6px; align-items: center; }
+.content.vol { max-width: none; padding: 0; gap: 0; height: 100dvh; position: sticky; top: 0; }
+.content.vol > #main { flex: 1; min-height: 0; }
+@media (max-width: 860px) { .content.vol { height: 82dvh; position: static; } }
+.cv { position: relative; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.cv-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; outline: none; background-color: var(--bg); background-image: radial-gradient(var(--line) 1px, transparent 1px); }
+.cv-stage[data-tool="hand"], .cv-stage.ruimte { cursor: grab; } .cv-stage.pakt, .cv-stage.pakt * { cursor: grabbing !important; }
+.cv-stage[data-tool="blok"], .cv-stage[data-tool="tekst"], .cv-stage[data-tool="vak"], .cv-stage[data-tool="pijl"], .cv-stage[data-tool="pijl"] .cv-el { cursor: crosshair; }
+.cv-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.cv-arrows { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1; }
+.cv-arrows path { fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.cv-arrows path.raak { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.cv-arrows .sel path:not(.raak), .cv-arrows path.nieuw { stroke: var(--accent); stroke-width: 2.5; }
+.cv-el { position: absolute; box-sizing: border-box; font-size: 14px; line-height: 1.4; cursor: move; z-index: 2; }
+.cv-t { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cv-el.blok { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--surface); display: flex; flex-direction: column; justify-content: center; }
+.cv-el.blok:not([data-soort=""])::before { content: attr(data-soort); font-size: 11px; font-weight: 600; line-height: 1.4; margin-bottom: 2px; }
+.cv-el.blok.k-nu { background: var(--overig-soft); } .cv-el.blok.k-stijn { background: var(--dev-soft); } .cv-el.blok.k-voorstel { background: var(--data-soft); } .cv-el.blok.k-open { background: var(--dnls-soft); }
+.k-nu::before { color: var(--overig); } .k-stijn::before { color: var(--dev); } .k-voorstel::before { color: var(--data); } .k-open::before { color: var(--dnls); }
+.cv-el.v-ovaal { border-radius: 50%; padding: 18px 28px; text-align: center; }
+.cv-el.v-ruit { background: none !important; border: 0; padding: 32px 44px; text-align: center; }
+.cv-el.v-ruit::after { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--sunk); }
+.v-ruit.k-nu::after { background: var(--overig-soft) !important; } .v-ruit.k-stijn::after { background: var(--dev-soft) !important; } .v-ruit.k-voorstel::after { background: var(--data-soft) !important; } .v-ruit.k-open::after { background: var(--dnls-soft) !important; }
+.cv-el.tekst { padding: 2px 4px; min-height: 24px; }
+.cv-el.vak { border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); z-index: 0; pointer-events: none; }
+.cv-el.vak > .cv-t, .cv-el.vak > .cv-in { position: absolute; left: 0; bottom: calc(100% + 6px); font-family: var(--display); font-size: 17px; font-weight: 600; pointer-events: auto; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 4px; min-width: 60px; }
+.cv-el.vak.sel > .cv-t { white-space: normal; }
+.cv-el.leeg.blok > .cv-t::after, .cv-el.leeg.vak > .cv-t::after { content: "Dubbelklik om te typen"; color: var(--muted); font-size: 12px; }
+.cv-el.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cv-el.doel { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cv-grip { position: absolute; right: -8px; bottom: -8px; width: 14px; height: 14px; background: var(--surface); border: 2px solid var(--accent); border-radius: 4px; cursor: nwse-resize; pointer-events: auto; z-index: 4; }
+.cv-port { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); cursor: crosshair; z-index: 4; }
+.cv-port::after { content: ""; position: absolute; inset: -8px; }
+.cv-port.p-t { left: calc(50% - 7px); top: -24px; } .cv-port.p-b { left: calc(50% - 7px); bottom: -24px; } .cv-port.p-l { top: calc(50% - 7px); left: -24px; } .cv-port.p-r { top: calc(50% - 7px); right: -24px; }
+.cv textarea.cv-in { display: block; width: 100%; min-height: 20px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; font: inherit; line-height: inherit; text-align: inherit; resize: none; overflow: hidden; outline: none; user-select: text; -webkit-user-select: text; cursor: text; }
+.cv .vak > textarea.cv-in { width: 100%; overflow: hidden; white-space: normal; }
+.cv textarea.cv-in.los, .cv-label { position: absolute; transform: translate(-50%, -50%); background: var(--bg); border-radius: 6px; padding: 2px 6px; font-size: 12px; z-index: 3; }
+.cv textarea.cv-in.los { width: 160px; border: 1px solid var(--accent); text-align: center; }
+.cv-label { max-width: 180px; width: max-content; text-align: center; cursor: pointer; white-space: pre-wrap; } .cv-label.sel { outline: 2px solid var(--accent); }
+.cv-marquee { position: absolute; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; }
+.cv-top { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; pointer-events: none; }
+.cv-top > * { pointer-events: auto; }
+.cv-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-top .legend, .cv-tools, .cv-zoom, .cv-bar { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 10px rgba(20,32,29,.08); }
+.cv-top .legend { padding: 5px 10px; }
+.cv-tools { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); padding: 5px; display: flex; flex-direction: column; gap: 3px; }
+.cv-tools hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 3px 0; }
+.cv-tools button { width: 38px; height: 38px; border: 0; border-radius: 8px; background: none; font-size: 17px; }
+.cv-tools button:hover:not(:disabled) { background: var(--sunk); } .cv-tools button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); } .cv-tools button:disabled { opacity: .35; }
+.cv-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; padding: 4px; gap: 2px; }
+.cv-zoom button, .cv-bar button { border: 0; background: none; border-radius: 7px; padding: 5px 9px; font-size: 13px; font-weight: 500; }
+.cv-zoom button:hover, .cv-bar button:hover { background: var(--sunk); }
+.cv-saved { font-size: 12px; color: var(--muted); padding: 0 8px; }
+.cv-bar { position: absolute; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 5px; z-index: 5; max-width: calc(100% - 16px); }
+.cv-bar select { width: auto; padding: 4px 6px; font-size: 13px; }
+.cv-bar .kl { width: 24px; height: 24px; padding: 0; border: 1.5px solid var(--line); background: var(--surface); }
+.cv-bar .kl.k-nu { background: var(--overig-soft); border-color: var(--overig); } .cv-bar .kl.k-stijn { background: var(--dev-soft); border-color: var(--dev); } .cv-bar .kl.k-voorstel { background: var(--data-soft); border-color: var(--data); } .cv-bar .kl.k-open { background: var(--dnls-soft); border-color: var(--dnls); }
+.cv-bar .kl[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.cv-bar .code { font-family: var(--mono); font-size: 12px; color: var(--accent-text); } .cv-bar .weg { color: var(--danger); }
+.cv-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+.cv-msg[hidden] { display: none; }
+@media (max-width: 860px) { .cv-tools { top: auto; bottom: 60px; transform: none; flex-direction: row; } .cv-tools hr { display: none; } .cv-top .legend { display: none; } .cv-saved { display: none; } }
 </style>
 </head>
 <body>
@@ -343,7 +374,6 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 </div>
 <dialog id="dlg" aria-label="Taak"></dialog>
 <dialog id="sdlg" aria-label="Sprint bewerken"></dialog>
-<dialog id="fdlg" aria-label="Userflow bewerken"></dialog>
 <div class="menu" id="menu" role="menu" aria-label="Taak toewijzen" hidden></div>
 <button type="button" class="fab" id="fab" hidden>Assistent planner</button>
 <aside class="chat" id="chat" aria-label="Assistent planner" hidden>
@@ -396,7 +426,7 @@ const copy = v => JSON.parse(JSON.stringify(v));
 
 const CFG = window.SPRINTBORD_CONFIG || {};
 let sb = null, db = null, sample = false;
-const tasks = new Map(), sprintDocs = new Map(), eventDocs = new Map(), flowDocs = new Map();
+const tasks = new Map(), sprintDocs = new Map(), eventDocs = new Map();
 const load = { tasks: "wait", sprints: "wait", events: "wait", flows: "wait" }; // wait | slow | ok | error
 
 /* Sprints en momenten komen uit de database; er staat geen planning in de code. */
@@ -639,10 +669,11 @@ function renderAgenda() {
 }
 
 function render() {
+  document.querySelector(".content").classList.toggle("vol", ui.view === "flows");
   if (ui.view === "flows") {
     renderTabs(); renderStrip(); renderTools(); renderNote();
     $("head").hidden = true;
-    $("main").replaceChildren(renderFlows());
+    renderCanvas();
     return;
   }
   $("head").hidden = false;
@@ -657,147 +688,580 @@ function render() {
   $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : renderBoard());
 }
 
-/* Userflows: gebruikers, flows en open vragen. De beginversie staat in flows.json. Wat iemand op het bord aanpast, staat als rij
-   "flow:<code>" in de tabel tasks, bij de verzonnen sprint "_userflows", zodat het niet tussen de taken verschijnt. Zo'n rij gaat voor op flows.json. */
-const FLOW_SPRINT = "_userflows", FLOW_GONE = "_verwijderd";
+/* Userflows als vrij bord. De beginversie komt uit flows.json (met eventuele wijzigingen uit de eerdere lijstweergave).
+   Elk blok, vak, tekst of pijl die iemand aanpast, staat als eigen rij "el:<id>" in de tabel tasks met sprint "_canvas".
+   Zo overschrijven twee mensen elkaar niet zolang ze aan verschillende blokken werken. */
+const FLOW_SPRINT = "_userflows", FLOW_GONE = "_verwijderd", CANVAS = "_canvas";
+const PARTS = { gebruikers: "Gebruikers", website: "Website", portaal: "Adverteerdersportaal", crm: "CRM", cms: "CMS", aanvraag: "Aanvraag", vragen: "Open vragen" };
+const SOORT = { nu: "Werkt nu zo", stijn: "In versie van Stijn", voorstel: "Voorstel", open: "Open vraag" };
+const KLEUR = Object.assign({ wit: "Zonder betekenis" }, SOORT);
+const VORM = { blok: "Blok", ovaal: "Ovaal", ruit: "Ruit" };
+const PREFIX = { G: "gebruikers", W: "website", P: "portaal", C: "crm", M: "cms", A: "aanvraag", V: "vragen" };
+ui.part = lsGet("dnls.part", "website"); if (!PARTS[ui.part]) ui.part = "website";
+
 const flowBase = new Map(), flowRows = new Map();
+const cv = { base: new Map(), els: new Map(), nodes: new Map(), sel: new Set(), views: {}, tool: "kies", undo: [], redo: [], pending: new Map(), rows: false, live: null, edit: null, act: null, clip: null, saving: 0, failed: false, root: null };
+const stepsOf = f => Array.isArray(f.steps) ? f.steps.map(s => ({ t: str(s && s.t), k: SOORT[s && s.k] ? s.k : "voorstel", side: !!(s && s.side), p: str(s && s.p) })) : [];
+const num = (v, d) => Number.isFinite(Number(v)) ? Number(v) : d;
+const canEdit = () => cv.rows && load.flows === "ok";
+
 function splitFlows() {
   flowRows.clear();
   for (const [id, t] of [...tasks]) if (t.sprint === FLOW_SPRINT) { tasks.delete(id); flowRows.set(id.replace(/^flow:/, ""), t); }
-  buildFlows();
-}
-function buildFlows() {
-  flowDocs.clear();
-  for (const [id, f] of flowBase) flowDocs.set(id, f);
-  for (const [id, t] of flowRows) {
-    if (t.track === FLOW_GONE) flowDocs.delete(id);
-    else flowDocs.set(id, { part: t.track, title: str(t.title), who: str(t.owner), note: str(t.notes), steps: stepsOf({ steps: t.subs }), order: Number(t.order) || 0 });
-  }
+  buildBase();
 }
 async function loadFlowBase() {
   try {
     const res = await fetch("flows.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(res.status);
-    for (const f of await res.json()) flowBase.set(f.id, { part: f.part, title: str(f.title), who: str(f.who), note: str(f.note), steps: stepsOf(f), order: Number(f.order) || 0 });
+    for (const f of await res.json()) flowBase.set(f.id, { part: f.part, title: str(f.title), who: str(f.who), note: str(f.note), steps: stepsOf(f), order: num(f.order, 0) });
     load.flows = "ok";
   } catch (e) { load.flows = "error"; }
-  buildFlows(); render();
-}
-const canEditFlows = () => load.flows === "ok" && load.tasks === "ok";
-const flowRow = f => ({ title: f.title, sprint: FLOW_SPRINT, track: f.part, status: "todo", owner: f.who, subs: f.steps, notes: f.note, added: true, order: f.order });
-const saveFlow = (id, f) => write("f:" + id, () => db.doc("tasks/flow:" + id).set(flowRow(f)));
-function removeFlow(id) {
-  const f = flowDocs.get(id); if (!f) return;
-  if (flowBase.has(id)) saveFlow(id, Object.assign({}, f, { part: FLOW_GONE })); // staat in flows.json, dus onthouden dat hij weg is
-  else write("f:" + id, () => db.doc("tasks/flow:" + id).delete());
-}
-const PARTS = { gebruikers: "Gebruikers", website: "Website", portaal: "Adverteerdersportaal", crm: "CRM", cms: "CMS", aanvraag: "Aanvraag", vragen: "Open vragen" };
-const PREFIX = { gebruikers: "G", website: "W", portaal: "P", crm: "C", cms: "M", aanvraag: "A", vragen: "V" };
-const SOORT = { nu: "Werkt nu zo", stijn: "In versie van Stijn", voorstel: "Voorstel", open: "Open vraag" };
-ui.part = lsGet("dnls.part", "gebruikers"); if (!PARTS[ui.part]) ui.part = "gebruikers";
-const isFlow = p => p !== "gebruikers" && p !== "vragen";
-const flowsOf = part => [...flowDocs].map(([id, f]) => Object.assign({ id }, f)).filter(f => f.part === part)
-  .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || a.id.localeCompare(b.id));
-const stepsOf = f => Array.isArray(f.steps) ? f.steps.map(s => ({ t: str(s && s.t), k: SOORT[s && s.k] ? s.k : "voorstel", side: !!(s && s.side), p: str(s && s.p) })) : [];
-function goPart(p) { ui.part = p; lsSet("dnls.part", p); render(); }
-function goFlow(id) {
-  const f = flowDocs.get(id); if (!f) return;
-  goPart(f.part);
-  const el = $("flow-" + id); if (el) el.scrollIntoView({ block: "start" });
-}
-function stepBox(s, f) {
-  const edit = canEditFlows() ? () => openFlow(f.id, f.part, s.i) : null;
-  return h("div", { class: "step k-" + s.k + (s.side ? " branch" : ""), role: edit && "button", tabindex: edit && "0", title: edit && "Klik om aan te passen", onclick: edit || (() => {}),
-    onkeydown: e => { if (edit && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); edit(); } } }, h("small", null, (s.p ? s.p + " · " : "") + SOORT[s.k]), s.t);
-}
-function flowSteps(f) {
-  const groups = [];
-  for (const s of stepsOf(f).map((x, i) => Object.assign(x, { i }))) { if (s.side && groups.length) groups[groups.length - 1].push(s); else groups.push([Object.assign({}, s, { side: false })]); }
-  return groups.length ? h("ol", { class: "steps" }, groups.map(g => h("li", null, g.map(s => stepBox(s, f))))) : h("div", { class: "empty" }, "Nog geen stappen");
-}
-const editBtn = (f, label) => !canEditFlows() ? null : h("button", { type: "button", class: "btn small", "aria-label": "Bewerk " + f.id, onclick: () => openFlow(f.id, f.part) }, label || "Bewerken");
-/* Codes als W1 in de tekst van een gebruiker worden links naar die flow, verdeeld over de onderdelen. */
-function userRow(f) {
-  const codes = str(f.note).split(/[\s,]+/).filter(Boolean);
-  const cell = p => codes.filter(c => flowDocs.has(c) && flowDocs.get(c).part === p).map(c => h("button", { type: "button", class: "link", title: flowDocs.get(c).title, onclick: () => goFlow(c) }, c));
-  return h("tr", null, h("td", null, h("b", null, str(f.title))), h("td", null, str(f.who)), ["website", "portaal", "crm", "cms", "aanvraag"].map(p => h("td", null, cell(p))), h("td", null, editBtn(f)));
-}
-function renderFlows() {
-  const tabs = h("div", { class: "tools" }, Object.keys(PARTS).map(p => h("button", { type: "button", class: "chip", "aria-pressed": String(ui.part === p), onclick: () => goPart(p) }, PARTS[p], h("span", { class: "n" }, flowsOf(p).length))),
-    h("button", { type: "button", class: "btn primary push", hidden: !canEditFlows(), onclick: () => openFlow(null, ui.part) }, ui.part === "gebruikers" ? "+ Gebruiker" : ui.part === "vragen" ? "+ Vraag" : "+ Flow"));
-  const list = flowsOf(ui.part);
-  let body;
-  if (load.flows === "error") body = h("div", { class: "empty" }, "De userflows konden niet worden geladen. Ververs de pagina.");
-  else if (load.flows !== "ok") body = h("div", { class: "empty" }, "Userflows laden…");
-  else if (!list.length) body = h("div", { class: "empty" }, "Hier staat nog niets. Voeg iets toe met de knop rechtsboven.");
-  else if (ui.part === "gebruikers") body = h("div", { class: "tbl" }, h("table", null,
-    h("thead", null, h("tr", null, ["Gebruiker", "Wat diegene wil", "Website", "Portaal", "CRM", "CMS", "Aanvraag", ""].map(t => h("th", null, t)))), h("tbody", null, list.map(userRow))));
-  else if (ui.part === "vragen") body = h("div", { class: "flows" }, list.map(f => h("section", { class: "flow", id: "flow-" + f.id },
-    h("div", { class: "flow-top" }, h("span", { class: "code" }, f.id), h("h3", null, str(f.title)), editBtn(f, f.note ? "Bewerken" : "Beantwoorden")),
-    f.who ? h("p", null, "Voor: " + f.who) : null, h("p", null, f.note ? "Antwoord: " + f.note : "Nog geen antwoord"))));
-  else body = h("div", { class: "flows" }, list.map(f => h("section", { class: "flow", id: "flow-" + f.id },
-    h("div", { class: "flow-top" }, h("span", { class: "code" }, f.id), h("h3", null, str(f.title)), editBtn(f)),
-    f.who ? h("p", null, "Wie: " + f.who) : null, flowSteps(f), f.note ? h("p", null, f.note) : null)));
-  return h("div", { class: "flows" }, tabs, isFlow(ui.part) ? h("div", { class: "legend" }, Object.keys(SOORT).map(k => h("span", null, h("i", { class: "k-" + k }), SOORT[k]))) : null,
-    body);
+  buildBase(); render();
 }
 
-const fdlg = $("fdlg");
-function openFlow(id, part, at) {
-  const start = id ? flowDocs.get(id) : null;
-  if (id && !start) return;
-  const before = JSON.stringify(start), flow = isFlow(part), user = part === "gebruikers";
-  let steps = start ? stepsOf(start) : flow ? [{ t: "", k: "voorstel", side: false, p: "" }] : [];
-  const title = h("input", { type: "text", maxlength: 200, value: start ? str(start.title) : "", placeholder: user ? "Gebruiker" : part === "vragen" ? "Vraag" : "Naam van de flow", "aria-label": "Titel" });
-  const who = h("textarea", { rows: 2, maxlength: 600, value: start ? str(start.who) : "" });
-  const note = h("textarea", { rows: 3, maxlength: 2000, value: start ? str(start.note) : "" });
-  const listEl = h("div", { class: "f" });
-  const draw = () => listEl.replaceChildren(...steps.map((s, i) => {
-    const move = d => { const j = i + d; if (j < 0 || j >= steps.length) return; [steps[i], steps[j]] = [steps[j], steps[i]]; draw(); };
-    return h("div", { class: "steprow" },
-      h("textarea", { rows: 2, maxlength: 400, value: s.t, placeholder: "Wat gebeurt er?", "aria-label": "Stap " + (i + 1), oninput: e => { s.t = e.target.value; } }),
-      h("div", { class: "mv" },
-        h("button", { type: "button", class: "x-btn", "aria-label": "Stap " + (i + 1) + " omhoog", disabled: i === 0, onclick: () => move(-1) }, "↑"),
-        h("button", { type: "button", class: "x-btn", "aria-label": "Stap " + (i + 1) + " omlaag", disabled: i === steps.length - 1, onclick: () => move(1) }, "↓"),
-        h("button", { type: "button", class: "x-btn", "aria-label": "Stap " + (i + 1) + " verwijderen", onclick: () => { steps.splice(i, 1); draw(); } }, "×")),
-      h("div", { class: "opts" },
-        h("select", { "aria-label": "Soort stap " + (i + 1), onchange: e => { s.k = e.target.value; } }, Object.keys(SOORT).map(k => h("option", { value: k, selected: s.k === k }, SOORT[k]))),
-        h("input", { type: "text", maxlength: 60, value: s.p, placeholder: "Door wie (mag leeg)", "aria-label": "Door wie, stap " + (i + 1), oninput: e => { s.p = e.target.value; } }),
-        h("label", null, h("input", { type: "checkbox", checked: s.side, onchange: e => { s.side = e.target.checked; } }), "Zijstap bij de stap erboven"),
-        h("button", { type: "button", class: "link", onclick: () => { steps.splice(i + 1, 0, { t: "", k: "voorstel", side: false, p: "" }); draw(); listEl.querySelectorAll("textarea")[i + 1].focus(); } }, "+ Stap hieronder")));
-  }), h("button", { type: "button", class: "btn small", onclick: () => { steps.push({ t: "", k: "voorstel", side: false, p: "" }); draw(); const a = listEl.querySelectorAll("textarea"); a[a.length - 1].focus(); } }, "+ Stap"));
-  if (flow) draw();
-  const save = () => {
-    const data = { title: title.value.trim(), who: who.value.trim(), note: note.value.trim() };
-    if (!data.title) { toast("Vul eerst een titel in."); title.focus(); return; }
-    data.steps = flow ? steps.map(s => ({ t: s.t.trim(), k: s.k, side: s.side, p: s.p.trim() })).filter(s => s.t) : [];
-    if (id) {
-      if (!flowDocs.has(id)) { toast("Een ander heeft dit intussen verwijderd."); return; }
-      if (JSON.stringify(flowDocs.get(id)) !== before && !fdlg.dataset.sure) {
-        fdlg.dataset.sure = "1"; toast("Een ander heeft dit intussen aangepast. Klik nog eens op Opslaan om die versie te vervangen."); return;
+/* Beginindeling: per flow een vak, hoofdstappen van links naar rechts, zijstappen eronder. Alleen gebruikt voor wat nog niemand heeft verplaatst. */
+let baseKey = "";
+function buildBase() {
+  if (load.flows !== "ok" || load.tasks !== "ok") return;
+  const flows = new Map(flowBase);
+  for (const [id, t] of flowRows) {
+    if (t.track === FLOW_GONE) flows.delete(id);
+    else flows.set(id, { part: t.track, title: str(t.title), who: str(t.owner), note: str(t.notes), steps: stepsOf({ steps: t.subs }), order: num(t.order, 0) });
+  }
+  const key = JSON.stringify([...flows]);
+  if (key === baseKey) return;
+  baseKey = key;
+  const out = new Map(), put = (id, part, e) => out.set(id, normEl(Object.assign({ part }, e)));
+  const high = (t, w, fs) => t.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length * fs * .56 / (w - 26))), 0) * fs * 1.45;
+  for (const part in PARTS) {
+    const list = [...flows].map(([id, f]) => Object.assign({ id }, f)).filter(f => f.part === part).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+    let y = 0;
+    if (part === "gebruikers") {
+      const cols = [["website", "Website"], ["portaal", "Portaal"], ["crm", "CRM"], ["cms", "CMS"], ["aanvraag", "Aanvraag"]];
+      put("kop-g", part, { type: "tekst", x: 24, y: -44, w: 220, text: "Gebruiker", size: 14 }); put("kop-w", part, { type: "tekst", x: 280, y: -44, w: 300, text: "Wat diegene wil", size: 14 });
+      cols.forEach(([, n], i) => put("kop-" + i, part, { type: "tekst", x: 620 + i * 180, y: -44, w: 160, text: n, size: 14 }));
+      for (const f of list) {
+        put(f.id, part, { type: "blok", x: 24, y, w: 220, h: 64, text: f.title, k: "wit" });
+        put(f.id + "-w", part, { type: "tekst", x: 280, y: y + 8, w: 300, text: f.who, size: 14 });
+        const codes = f.note.split(/[\s,]+/).filter(Boolean);
+        cols.forEach(([p], i) => { const c = codes.filter(x => PREFIX[x[0]] === p); if (c.length) put(f.id + "-" + p, part, { type: "tekst", x: 620 + i * 180, y: y + 8, w: 160, text: c.join(", "), size: 14 }); });
+        y += 88;
       }
-      saveFlow(id, Object.assign({}, flowDocs.get(id), data));
-    } else {
-      const nums = [...flowBase.keys(), ...flowRows.keys()].map(k => k.startsWith(PREFIX[part]) ? Number(k.slice(1)) || 0 : 0), nid = PREFIX[part] + (Math.max(0, ...nums) + 1);
-      data.part = part; data.order = Math.max(0, ...flowsOf(part).map(f => Number(f.order) || 0)) + 1;
-      saveFlow(nid, data);
+      continue;
     }
-    fdlg.close();
+    if (part === "vragen") {
+      const who = [...new Set(list.map(f => f.who))];
+      who.forEach((w, c) => {
+        const x = c * 640; let yy = 0;
+        put("kop-" + c, part, { type: "tekst", x, y: -56, w: 560, text: w ? "Voor " + w : "Open vragen", size: 24 });
+        for (const f of list.filter(q => q.who === w)) {
+          const hh = Math.max(88, high(f.title, 280, 14) + 44);
+          put(f.id, part, { type: "blok", x, y: yy, w: 280, h: hh, text: f.title, k: "open" });
+          put(f.id + "-a", part, { type: "blok", x: x + 304, y: yy, w: 280, h: hh, text: f.note || "Antwoord: ", k: "wit" });
+          yy += hh + 24;
+        }
+      });
+      continue;
+    }
+    for (const f of list) {
+      const W = 208, GX = 64, P = 32, COLS = 6, w = COLS * W + (COLS - 1) * GX + 2 * P, top = y;
+      let yy = top + 28;
+      if (f.who) { put(f.id + "-wie", part, { type: "tekst", x: P, y: yy, w: w - 2 * P, text: "Wie: " + f.who, size: 14 }); yy += high(f.who + "Wie: ", w - 2 * P, 14) + 24; }
+      const groups = [];
+      f.steps.forEach((s, i) => { const o = Object.assign({ i }, s); if (s.side && groups.length) groups[groups.length - 1].push(o); else groups.push([o]); });
+      const label = s => (s.p ? s.p + "\n" : "") + s.t, tall = s => Math.max(72, Math.ceil((high(label(s), W, 14) + 44) / 8) * 8);
+      for (let r = 0; r * COLS < groups.length; r++) {
+        let rowH = 0; const mainH = Math.max(...groups.slice(r * COLS, (r + 1) * COLS).map(g => tall(g[0]))); // hoofdstappen even hoog, dan lopen de pijlen recht
+        groups.slice(r * COLS, (r + 1) * COLS).forEach((g, c) => {
+          let gy = yy; const x = P + c * (W + GX), first = f.id + "-" + g[0].i;
+          g.forEach((s, n) => {
+            const text = label(s), hh = n ? tall(s) : mainH, id = f.id + "-" + s.i;
+            put(id, part, { type: "blok", x, y: gy, w: W, h: hh, text, k: s.k });
+            if (n) put(id + "-pijl", part, { type: "pijl", from: first, to: id, fs: n === 1 ? "b" : "l", ts: n === 1 ? "t" : "l" });
+            gy += hh + 32;
+          });
+          rowH = Math.max(rowH, gy - 32 - yy);
+          const next = groups[r * COLS + c + 1];
+          if (next) put(first + "-door", part, { type: "pijl", from: first, to: f.id + "-" + next[0].i, fs: "r", ts: "l" });
+        });
+        yy += rowH + 56;
+      }
+      yy -= 24;
+      if (f.note) { put(f.id + "-uitleg", part, { type: "tekst", x: P, y: yy, w: w - 2 * P, text: f.note, size: 14 }); yy += high(f.note, w - 2 * P, 14) + 16; }
+      put(f.id, part, { type: "vak", x: 0, y: top, w, h: Math.round(yy + 16 - top), text: f.id + "  " + f.title });
+      y = Math.round(yy + 16 + 72);
+    }
+  }
+  const old = cv.base; cv.base = out;
+  for (const id of old.keys()) if (!out.has(id) && cv.els.get(id) === old.get(id)) cv.els.delete(id);
+  for (const [id, e] of out) if (!cv.touched.has(id)) cv.els.set(id, e);
+  drawAll();
+}
+cv.touched = new Set(); // id's waarvan een eigen rij bestaat
+
+function normEl(e) {
+  if (!e || !PARTS[e.part]) return null;
+  const o = { type: e.type, part: e.part, text: str(e.text).slice(0, 4000) };
+  if (e.type === "pijl") {
+    if (typeof e.from !== "string" || typeof e.to !== "string") return null;
+    o.from = e.from; o.to = e.to;
+    for (const s of ["fs", "ts"]) if ("trbl".includes(e[s]) && e[s]) o[s] = e[s];
+    return o;
+  }
+  if (!["blok", "tekst", "vak"].includes(e.type)) return null;
+  o.x = Math.round(num(e.x, 0)); o.y = Math.round(num(e.y, 0));
+  o.w = Math.min(6000, Math.max(e.type === "vak" ? 120 : 60, Math.round(num(e.w, 208))));
+  o.h = e.type === "tekst" ? 0 : Math.min(6000, Math.max(e.type === "vak" ? 80 : 40, Math.round(num(e.h, 72))));
+  if (e.type === "blok") { o.k = KLEUR[e.k] ? e.k : "wit"; o.v = VORM[e.v] ? e.v : "blok"; }
+  if (e.type === "tekst") o.size = [14, 18, 24, 40].includes(e.size) ? e.size : 14;
+  return o;
+}
+
+/* Opslag */
+const rowOf = (id, e) => ({ id: "el:" + id, title: e ? e.text : "", sprint: CANVAS, track: e ? e.part : FLOW_GONE, status: "todo", owner: "", notes: "", added: true, sort_order: 0, subs: [e || { weg: true }] });
+function takeRow(row) {
+  const id = row.id.replace(/^el:/, "");
+  if (cv.pending.has(id) || (cv.edit && cv.edit.id === id)) return;
+  const e = row.track === FLOW_GONE ? null : normEl(Object.assign({}, Array.isArray(row.subs) ? row.subs[0] : null));
+  cv.touched.add(id);
+  if (e) cv.els.set(id, e); else { cv.els.delete(id); cv.sel.delete(id); }
+}
+async function fetchRows(ids) {
+  if (ids) {
+    const { data, error } = await sb.from("tasks").select("*").in("id", ids.map(i => "el:" + i));
+    if (error) throw error;
+    data.forEach(takeRow);
+    const got = new Set(data.map(r => r.id.slice(3)));
+    for (const id of ids) if (!got.has(id) && !cv.pending.has(id)) forget(id);
+  } else {
+    const all = [];
+    for (let from = 0; ; from += 500) {
+      const { data, error } = await sb.from("tasks").select("*").eq("sprint", CANVAS).order("id").range(from, from + 499);
+      if (error) throw error;
+      all.push(...data);
+      if (data.length < 500) break;
+    }
+    const got = new Set(all.map(r => r.id.slice(3)));
+    for (const id of [...cv.touched]) if (!got.has(id) && !cv.pending.has(id)) forget(id);
+    all.forEach(takeRow);
+    cv.rows = true;
+  }
+  drawAll();
+}
+function forget(id) { cv.touched.delete(id); if (cv.base.has(id)) cv.els.set(id, cv.base.get(id)); else { cv.els.delete(id); cv.sel.delete(id); } }
+async function startCanvas(room) {
+  cv.live = sb.channel("canvas-" + room, { config: { broadcast: { self: false } } });
+  let ids = new Set(), timer;
+  cv.live.on("broadcast", { event: "changed" }, m => {
+    const got = m && m.payload && m.payload.ids; if (!Array.isArray(got)) return;
+    got.slice(0, 500).forEach(i => typeof i === "string" && ids.add(i));
+    clearTimeout(timer); timer = setTimeout(() => { const l = [...ids]; ids = new Set(); if (cv.rows) inChunks(l, c => fetchRows(c)).catch(() => {}); }, 120);
+  }).subscribe(s => { if (s === "SUBSCRIBED" && cv.rows) fetchRows().catch(() => {}); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && cv.rows) fetchRows().catch(() => {}); });
+  for (let i = 0; i < 4 && !cv.rows; i++) { try { await fetchRows(); } catch (e) { await new Promise(r => setTimeout(r, 1500 * (i + 1))); } }
+  if (!cv.rows) toast("De laatste wijzigingen op het bord zijn niet bereikbaar. Ververs de pagina.");
+  render();
+}
+async function inChunks(list, fn) { for (let i = 0; i < list.length; i += 80) await fn(list.slice(i, i + 80)); }
+let flushing = null;
+function flush() {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    while (cv.pending.size) {
+      const batch = [...cv.pending].slice(0, 100), put = [], del = [];
+      for (const [id, e] of batch) if (e || cv.base.has(id)) put.push(rowOf(id, e)); else del.push("el:" + id);
+      let error = null;
+      try {
+        if (put.length) error = (await sb.from("tasks").upsert(put)).error;
+        if (!error && del.length) error = (await sb.from("tasks").delete().in("id", del)).error;
+      } catch (e) { error = e; }
+      if (error) { cv.failed = true; showSaved(); toast("Opslaan is niet gelukt. Het bord probeert het opnieuw."); await new Promise(r => setTimeout(r, 4000)); continue; }
+      cv.failed = false;
+      for (const [id, e] of batch) { if (cv.pending.get(id) === e) cv.pending.delete(id); if (e || cv.base.has(id)) cv.touched.add(id); else cv.touched.delete(id); }
+      try { Promise.resolve(cv.live.send({ type: "broadcast", event: "changed", payload: { ids: batch.map(b => b[0]) } })).catch(() => {}); } catch (e) {}
+    }
+  })().finally(() => { flushing = null; showSaved(); });
+  showSaved();
+  return flushing;
+}
+addEventListener("beforeunload", e => { if (cv.pending.size) e.preventDefault(); });
+function showSaved() { if (cv.saved) cv.saved.textContent = cv.failed ? "Niet opgeslagen, probeert opnieuw…" : cv.pending.size ? "Opslaan…" : "Opgeslagen"; }
+
+/* Eén wijziging: id -> nieuw element, of null om te verwijderen. */
+function commit(changes, keep) {
+  const undo = [];
+  for (const [id, e] of changes) {
+    const before = cv.els.get(id) || null, after = e ? normEl(e) : null;
+    if (JSON.stringify(before) === JSON.stringify(after)) continue;
+    undo.push([id, before, after]);
+    if (after) cv.els.set(id, after); else { cv.els.delete(id); cv.sel.delete(id); }
+    cv.pending.set(id, after);
+  }
+  if (undo.length) { if (!keep) { cv.undo.push(undo); if (cv.undo.length > 100) cv.undo.shift(); cv.redo = []; } flush(); }
+  drawAll();
+}
+function step(from, to, i) {
+  const u = from.pop(); if (!u) return;
+  to.push(u); commit(u.map(c => [c[0], c[i]]), true);
+  const part = (u.find(c => c[1] || c[2]) || []).slice(1).find(Boolean); if (part && part.part !== ui.part) setPart(part.part);
+}
+const undo = () => step(cv.undo, cv.redo, 1), redo = () => step(cv.redo, cv.undo, 2);
+const newId = () => "n" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+
+/* Tekenen */
+const vw = () => cv.views[ui.part] || (cv.views[ui.part] = { x: 0, y: 0, z: 1, fresh: true });
+const here = () => [...cv.els].filter(([, e]) => e.part === ui.part);
+const box = id => { const e = cv.els.get(id), n = cv.nodes.get(id); return e && { x: e.x, y: e.y, w: e.w, h: Math.max(e.h || 0, n ? n.offsetHeight : 24) }; };
+const mid = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+function mountCanvas() {
+  if (cv.root) return cv.root;
+  const tool = (k, label, sign, key) => h("button", { type: "button", "data-tool": k, title: label + " (" + key + ")", "aria-label": label, onclick: () => setTool(k) }, sign);
+  cv.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); cv.svg.setAttribute("class", "cv-arrows");
+  cv.world = h("div", { class: "cv-world" }, cv.svg);
+  cv.marquee = h("div", { class: "cv-marquee", hidden: true });
+  cv.stage = h("div", { class: "cv-stage", tabindex: "0", "aria-label": "Bord met userflows" }, cv.world, cv.marquee);
+  cv.bar = h("div", { class: "cv-bar", hidden: true });
+  cv.saved = h("span", { class: "cv-saved", role: "status" });
+  cv.zoom = h("button", { type: "button", title: "Terug naar 100%", onclick: () => zoomTo(1) }, "100%");
+  cv.parts = h("div", { class: "cv-parts" });
+  cv.tools = h("div", { class: "cv-tools", role: "toolbar", "aria-label": "Gereedschap" },
+    tool("kies", "Selecteren", "➤", "V"), tool("hand", "Bord verschuiven", "✋", "H"), tool("blok", "Blok", "▢", "B"), tool("tekst", "Tekst", "T", "T"), tool("vak", "Vak om blokken heen", "⛶", "F"), tool("pijl", "Pijl", "↗", "L"),
+    h("hr"), cv.undoB = h("button", { type: "button", title: "Ongedaan maken (Ctrl of Cmd + Z)", "aria-label": "Ongedaan maken", onclick: undo }, "↶"), cv.redoB = h("button", { type: "button", title: "Opnieuw (Ctrl of Cmd + Shift + Z)", "aria-label": "Opnieuw", onclick: redo }, "↷"));
+  cv.root = h("div", { class: "cv" }, cv.stage, h("div", { class: "cv-top" }, cv.parts,
+    h("div", { class: "legend" }, Object.keys(SOORT).map(k => h("span", null, h("i", { class: "k-" + k }), SOORT[k])))), cv.tools, cv.bar,
+    h("div", { class: "cv-zoom" }, cv.saved, h("button", { type: "button", "aria-label": "Uitzoomen", onclick: () => zoomTo(vw().z / 1.25) }, "−"), cv.zoom, h("button", { type: "button", "aria-label": "Inzoomen", onclick: () => zoomTo(vw().z * 1.25) }, "+"), h("button", { type: "button", onclick: () => fit() }, "Alles tonen")),
+    cv.msg = h("div", { class: "cv-msg" }));
+  bindCanvas(); showSaved();
+  new ResizeObserver(() => { const v = vw(); if (v.fresh) firstView(); }).observe(cv.stage);
+  return cv.root;
+}
+function renderCanvas() {
+  const root = mountCanvas();
+  if (root.parentNode !== $("main")) { $("main").replaceChildren(root); drawAll(); }
+  cv.parts.replaceChildren(...Object.keys(PARTS).map(p => h("button", { type: "button", class: "chip", "aria-pressed": String(ui.part === p), onclick: () => setPart(p) }, PARTS[p])));
+  cv.msg.textContent = load.flows === "error" ? "De userflows konden niet worden geladen. Ververs de pagina." : !canEdit() ? "Userflows laden…" : "";
+  cv.msg.hidden = !cv.msg.textContent;
+  cv.tools.hidden = !canEdit();
+}
+function setPart(p) { endEdit(); ui.part = p; lsSet("dnls.part", p); cv.sel.clear(); renderCanvas(); drawAll(); }
+function setTool(t) { cv.tool = t; for (const b of cv.tools.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", String(b.dataset.tool === t)); cv.stage.dataset.tool = t; }
+function drawAll() {
+  if (!cv.root || !cv.root.isConnected) return;
+  const seen = new Set();
+  for (const [id, e] of here()) {
+    if (e.type === "pijl") continue;
+    seen.add(id);
+    let n = cv.nodes.get(id);
+    if (!n) { n = h("div", { "data-id": id }); n.append(h("div", { class: "cv-t" })); cv.nodes.set(id, n); }
+    if (n.parentNode !== cv.world) cv.world.append(n);
+    n.className = "cv-el " + e.type + (e.type === "blok" ? " k-" + e.k + " v-" + e.v : "") + (cv.sel.has(id) ? " sel" : "");
+    n.style.left = e.x + "px"; n.style.top = e.y + "px"; n.style.width = e.w + "px";
+    if (e.type === "vak") n.style.height = e.h + "px"; else { n.style.height = ""; n.style.minHeight = (e.h || 0) + "px"; }
+    n.style.fontSize = e.type === "tekst" ? e.size + "px" : "";
+    n.dataset.soort = e.type === "blok" && SOORT[e.k] ? SOORT[e.k] : "";
+    const t = n.firstChild; if (!(cv.edit && cv.edit.id === id) && t.textContent !== e.text) t.textContent = e.text;
+    n.classList.toggle("leeg", !e.text && !(cv.edit && cv.edit.id === id));
+  }
+  for (const [id, n] of cv.nodes) if (!seen.has(id)) { n.remove(); cv.nodes.delete(id); }
+  for (const id of [...cv.sel]) if (!cv.els.has(id) || cv.els.get(id).part !== ui.part) cv.sel.delete(id);
+  drawGrips(); drawArrows(); drawBar(); place();
+  cv.undoB.disabled = !cv.undo.length; cv.redoB.disabled = !cv.redo.length;
+  if (vw().fresh && seen.size) firstView();
+}
+function drawGrips() {
+  for (const g of cv.world.querySelectorAll(".cv-grip,.cv-port")) g.remove();
+  if (!canEdit() || cv.sel.size !== 1 || cv.edit) return;
+  const id = [...cv.sel][0], n = cv.nodes.get(id), e = cv.els.get(id); if (!n) return;
+  n.append(h("i", { class: "cv-grip", title: "Groter of kleiner maken" }));
+  if (e.type !== "vak") for (const s of "trbl") n.append(h("i", { class: "cv-port p-" + s, "data-side": s, title: "Sleep voor een pijl" }));
+}
+const port = (b, s) => s === "t" ? { x: b.x + b.w / 2, y: b.y } : s === "b" ? { x: b.x + b.w / 2, y: b.y + b.h } : s === "l" ? { x: b.x, y: b.y + b.h / 2 } : { x: b.x + b.w, y: b.y + b.h / 2 };
+const DIR = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0] };
+function sides(a, b) {
+  if (b.x >= a.x + a.w) return ["r", "l"]; if (b.y >= a.y + a.h) return ["b", "t"];
+  if (b.x + b.w <= a.x) return ["l", "r"]; if (b.y + b.h <= a.y) return ["t", "b"];
+  return ["r", "l"];
+}
+function route(a, b, fs, ts) {
+  const p = port(a, fs), q = port(b, ts), S = 20, u = DIR[fs], v = DIR[ts], p1 = { x: p.x + u[0] * S, y: p.y + u[1] * S }, q1 = { x: q.x + v[0] * S, y: q.y + v[1] * S };
+  const hor = s => s === "l" || s === "r"; let m;
+  if (hor(fs) && hor(ts)) {
+    if (fs !== ts) {
+      const ok = fs === "r" ? q.x - p.x >= 16 : p.x - q.x >= 16;
+      if (ok) { const x = (p.x + q.x) / 2; m = [{ x, y: p.y }, { x, y: q.y }]; }
+      else { const y = b.y >= a.y + a.h ? b.y - 20 : b.y + b.h <= a.y ? b.y + b.h + 20 : Math.min(a.y, b.y) - 20; m = [p1, { x: p1.x, y }, { x: q1.x, y }, q1]; }
+    } else { const x = fs === "l" ? Math.min(p1.x, q1.x) : Math.max(p1.x, q1.x); m = [{ x, y: p.y }, { x, y: q.y }]; }
+  } else if (!hor(fs) && !hor(ts)) {
+    if (fs !== ts) {
+      const ok = fs === "b" ? q.y - p.y >= 16 : p.y - q.y >= 16;
+      if (ok) { const y = (p.y + q.y) / 2; m = [{ x: p.x, y }, { x: q.x, y }]; }
+      else { const x = b.x >= a.x + a.w ? (a.x + a.w + b.x) / 2 : b.x + b.w <= a.x ? (b.x + b.w + a.x) / 2 : Math.max(a.x + a.w, b.x + b.w) + 20; m = [p1, { x, y: p1.y }, { x, y: q1.y }, q1]; }
+    } else { const y = fs === "t" ? Math.min(p1.y, q1.y) : Math.max(p1.y, q1.y); m = [{ x: p.x, y }, { x: q.x, y }]; }
+  } else m = hor(fs) ? [p1, { x: p1.x, y: q1.y }, q1] : [p1, { x: q1.x, y: p1.y }, q1];
+  return [p, ...m, q].filter((c, i, l) => !i || Math.abs(c.x - l[i - 1].x) + Math.abs(c.y - l[i - 1].y) > .5);
+}
+function pathOf(pts) {
+  let d = "M" + pts[0].x + " " + pts[0].y;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], c = pts[i], b = pts[i + 1], la = Math.hypot(c.x - a.x, c.y - a.y), lb = Math.hypot(b.x - c.x, b.y - c.y), r = Math.min(8, la / 2, lb / 2);
+    d += " L" + (c.x + (a.x - c.x) / la * r) + " " + (c.y + (a.y - c.y) / la * r) + " Q" + c.x + " " + c.y + " " + (c.x + (b.x - c.x) / lb * r) + " " + (c.y + (b.y - c.y) / lb * r);
+  }
+  const e = pts[pts.length - 1]; return d + " L" + e.x + " " + e.y;
+}
+function headOf(pts) {
+  const e = pts[pts.length - 1], a = pts[pts.length - 2] || e, t = Math.atan2(e.y - a.y, e.x - a.x), f = d => (e.x - 9 * Math.cos(t + d)) + " " + (e.y - 9 * Math.sin(t + d));
+  return "M" + f(.45) + " L" + e.x + " " + e.y + " L" + f(-.45);
+}
+function half(pts) {
+  const L = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y)); let r = L.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < L.length; i++) { if (r <= L[i]) { const f = L[i] ? r / L[i] : 0; return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * f, y: pts[i].y + (pts[i + 1].y - pts[i].y) * f }; } r -= L[i]; }
+  return pts[0];
+}
+const svgEl = (t, a) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+function drawArrows() {
+  const out = [], labels = [];
+  for (const [id, e] of here()) {
+    if (e.type !== "pijl") continue;
+    const a = box(e.from), b = box(e.to); if (!a || !b || cv.els.get(e.from).part !== ui.part || cv.els.get(e.to).part !== ui.part) continue;
+    const auto = sides(a, b), pts = route(a, b, e.fs || auto[0], e.ts || auto[1]), d = pathOf(pts);
+    const g = svgEl("g", { "data-id": id, class: "cv-pijl" + (cv.sel.has(id) ? " sel" : "") });
+    g.append(svgEl("path", { d, class: "raak" }), svgEl("path", { d }), svgEl("path", { d: headOf(pts) }));
+    out.push(g);
+    if (e.text || (cv.edit && cv.edit.id === id)) { const m = half(pts); if (cv.edit && cv.edit.id === id) { cv.edit.ta.style.left = m.x + "px"; cv.edit.ta.style.top = m.y + "px"; } else { const l = h("div", { class: "cv-label" + (cv.sel.has(id) ? " sel" : ""), "data-id": id }, e.text); l.style.left = m.x + "px"; l.style.top = m.y + "px"; labels.push(l); } }
+  }
+  if (cv.act && cv.act.kind === "pijl" && cv.act.line) out.push(...cv.act.line);
+  cv.svg.replaceChildren(...out);
+  for (const l of cv.world.querySelectorAll(".cv-label")) l.remove();
+  cv.world.append(...labels);
+}
+function place() {
+  const v = vw();
+  cv.world.style.transform = "translate(" + v.x + "px," + v.y + "px) scale(" + v.z + ")";
+  cv.stage.style.backgroundSize = 24 * v.z + "px " + 24 * v.z + "px"; cv.stage.style.backgroundPosition = v.x + "px " + v.y + "px";
+  cv.zoom.textContent = Math.round(v.z * 100) + "%";
+  placeBar();
+}
+function bounds(ids) {
+  let r = null;
+  for (const id of ids) { const e = cv.els.get(id); if (!e || e.type === "pijl") continue; const b = box(id), t = e.type === "vak" ? 34 : 0; r = r ? { x: Math.min(r.x, b.x), y: Math.min(r.y, b.y - t), r: Math.max(r.r, b.x + b.w), b: Math.max(r.b, b.y + b.h) } : { x: b.x, y: b.y - t, r: b.x + b.w, b: b.y + b.h }; }
+  return r;
+}
+function show(b, max, topOnly) {
+  const W = cv.stage.clientWidth, H = cv.stage.clientHeight; if (!b || !W || !H) return false;
+  const v = vw(), L = W > 700 ? 76 : 16, T = cv.root.querySelector(".cv-top").offsetHeight + 24, zw = (W - L - 24) / (b.r - b.x), zh = (H - T - 64) / (b.b - b.y);
+  v.z = Math.max(.1, Math.min(max, topOnly ? Math.max(zw, .45) : Math.min(zw, zh))); v.x = L - b.x * v.z; v.y = T - b.y * v.z; v.fresh = false;
+  place(); return true;
+}
+const firstView = () => show(bounds(here().map(x => x[0])), 1, true);
+const fit = () => show(bounds(here().map(x => x[0])), 1);
+function zoomTo(z, cx, cy) {
+  const v = vw(); z = Math.max(.1, Math.min(4, z)); if (cx == null) { cx = cv.stage.clientWidth / 2; cy = cv.stage.clientHeight / 2; }
+  v.x = cx - (cx - v.x) * z / v.z; v.y = cy - (cy - v.y) * z / v.z; v.z = z; place();
+}
+function goCode(code) {
+  const hit = [...cv.els].find(([, e]) => e.type === "vak" && e.text.split(/\s/)[0] === code) || (cv.els.has(code) ? [code, cv.els.get(code)] : null);
+  if (!hit) { toast("Geen vak gevonden met code " + code + "."); return; }
+  setPart(hit[1].part); cv.sel.add(hit[0]); drawAll(); show(bounds([hit[0]]), 1);
+}
+
+/* Balk bij de selectie */
+function drawBar() {
+  const ids = [...cv.sel], els = ids.map(i => cv.els.get(i)).filter(Boolean);
+  if (!els.length || !canEdit() || cv.edit || (cv.act && cv.act.kind !== "pan")) { cv.bar.hidden = true; return; }
+  const blocks = els.filter(e => e.type === "blok"), texts = els.filter(e => e.type === "tekst"), kids = [];
+  const patch = (type, p) => commit(ids.filter(i => cv.els.get(i).type === type).map(i => [i, Object.assign({}, cv.els.get(i), p)]));
+  if (blocks.length) kids.push(...Object.keys(KLEUR).map(k => h("button", { type: "button", class: "kl k-" + k, title: KLEUR[k], "aria-label": KLEUR[k], "aria-pressed": String(blocks.every(e => e.k === k)), onclick: () => patch("blok", { k }) })),
+    h("select", { "aria-label": "Vorm", onchange: e => patch("blok", { v: e.target.value }) }, Object.keys(VORM).map(v => h("option", { value: v, selected: blocks[0].v === v }, VORM[v]))));
+  if (texts.length) kids.push(h("select", { "aria-label": "Tekstgrootte", onchange: e => patch("tekst", { size: Number(e.target.value) }) }, [[14, "Klein"], [18, "Normaal"], [24, "Kop"], [40, "Titel"]].map(([s, l]) => h("option", { value: s, selected: texts[0].size === s }, l))));
+  if (els.length === 1) {
+    kids.push(h("button", { type: "button", onclick: () => startEdit(ids[0]) }, "Tekst"));
+    if (els[0].type === "pijl") kids.push(h("button", { type: "button", onclick: () => { const e = els[0]; commit([[ids[0], Object.assign({}, e, { from: e.to, to: e.from, fs: e.ts, ts: e.fs })]]); } }, "Omdraaien"));
+    else if (els[0].type !== "vak") for (const c of [...new Set(els[0].text.match(/\b[WPCMA]\d{1,2}\b/g) || [])].slice(0, 7)) kids.push(h("button", { type: "button", class: "code", title: "Ga naar " + c, onclick: () => goCode(c) }, c));
+  }
+  if (els.some(e => e.type !== "pijl")) kids.push(h("button", { type: "button", title: "Ctrl of Cmd + D", onclick: duplicate }, "Dupliceren"));
+  kids.push(h("button", { type: "button", class: "weg", title: "Delete", onclick: removeSel }, "Verwijderen"));
+  cv.bar.replaceChildren(...kids); cv.bar.hidden = false; placeBar();
+}
+function placeBar() {
+  if (!cv.bar || cv.bar.hidden) return;
+  let b = bounds(cv.sel); const v = vw();
+  if (!b) { const e = cv.els.get([...cv.sel][0]), x = e && box(e.from), y = e && box(e.to); if (!x || !y) return; const m = { x: (mid(x).x + mid(y).x) / 2, y: Math.min(mid(x).y, mid(y).y) }; b = { x: m.x, r: m.x, y: m.y, b: m.y }; }
+  const W = cv.root.clientWidth, H = cv.root.clientHeight, bw = cv.bar.offsetWidth, bh = cv.bar.offsetHeight, x = (b.x + b.r) / 2 * v.z + v.x - bw / 2;
+  let y = b.y * v.z + v.y - bh - 16; if (y < 60) y = b.b * v.z + v.y + 16;
+  cv.bar.style.left = Math.max(8, Math.min(W - bw - 8, x)) + "px"; cv.bar.style.top = Math.max(60, Math.min(H - bh - 56, y)) + "px";
+}
+
+/* Bewerkingen */
+function removeSel() {
+  const ids = new Set(cv.sel); for (const [id, e] of cv.els) if (e.type === "pijl" && (ids.has(e.from) || ids.has(e.to))) ids.add(id);
+  commit([...ids].map(i => [i, null]));
+}
+const inside = f => here().filter(([id, e]) => { if (id === f || e.type === "pijl") return false; const a = box(f), b = box(id), m = mid(b); return m.x > a.x && m.x < a.x + a.w && m.y > a.y && m.y < a.y + a.h && b.w * b.h < a.w * a.h; }).map(x => x[0]);
+function withContents(ids) { const s = new Set(ids); for (const id of ids) if (cv.els.get(id) && cv.els.get(id).type === "vak") inside(id).forEach(i => s.add(i)); return s; }
+function copySel() {
+  const ids = withContents(cv.sel); for (const [id, e] of cv.els) if (e.type === "pijl" && ids.has(e.from) && ids.has(e.to)) ids.add(id);
+  return [...ids].map(i => [i, copy(cv.els.get(i))]).filter(x => x[1].type !== "pijl" || (ids.has(x[1].from) && ids.has(x[1].to)));
+}
+function pasteEls(list, dx, dy) {
+  const map = new Map(list.map(([id]) => [id, newId()]));
+  const add = list.map(([id, e]) => { const c = Object.assign(copy(e), { part: ui.part }); if (c.type === "pijl") { c.from = map.get(c.from); c.to = map.get(c.to); } else { c.x += dx; c.y += dy; } return [map.get(id), c]; });
+  if (!add.length) return;
+  cv.sel = new Set(add.filter(a => a[1].type !== "pijl").map(a => a[0])); commit(add);
+}
+const duplicate = () => pasteEls(copySel(), 32, 32);
+function addEl(type, x, y, more) {
+  const id = newId(), d = { blok: { w: 208, h: 72, k: "voorstel" }, tekst: { w: 300, size: 18 }, vak: { w: 640, h: 320, text: "Nieuw vak" } }[type];
+  commit([[id, Object.assign({ type, part: ui.part, x, y, text: "" }, d, more)]]);
+  cv.sel = new Set([id]); setTool("kies"); drawAll(); return id;
+}
+function startEdit(id, wipe) {
+  if (!canEdit()) return; endEdit();
+  const e = cv.els.get(id), n = cv.nodes.get(id); if (!e) return;
+  const ta = h("textarea", { class: "cv-in" + (e.type === "pijl" ? " los" : ""), rows: 1, maxlength: 4000, "aria-label": "Tekst", placeholder: e.type === "pijl" ? "Tekst bij de pijl" : "Typ hier" });
+  ta.value = wipe ? "" : e.text;
+  const size = () => { ta.style.height = "0"; ta.style.height = ta.scrollHeight + "px"; if (e.type !== "pijl") drawArrows(); };
+  cv.edit = { id, ta };
+  if (e.type === "pijl") cv.world.append(ta); else { n.classList.remove("leeg"); n.firstChild.hidden = true; n.append(ta); }
+  drawGrips(); drawArrows(); cv.bar.hidden = true;
+  ta.addEventListener("input", size); ta.addEventListener("blur", () => endEdit());
+  ta.addEventListener("keydown", k => { k.stopPropagation(); if (k.key === "Escape" || (k.key === "Enter" && (k.ctrlKey || k.metaKey))) { k.preventDefault(); endEdit(); cv.stage.focus(); } });
+  size(); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+function endEdit() {
+  if (!cv.edit) return;
+  const { id, ta } = cv.edit, e = cv.els.get(id), n = cv.nodes.get(id), text = ta.value.replace(/\s+$/, "");
+  cv.edit = null; ta.remove(); if (n) n.firstChild.hidden = false;
+  if (!e) { drawAll(); return; }
+  if (e.type === "tekst" && !text) commit([[id, null]]); else if (text !== e.text) commit([[id, Object.assign({}, e, { text })]]); else drawAll();
+}
+
+/* Muis, vinger en toetsenbord */
+function bindCanvas() {
+  const st = cv.stage, G = 8, snap = n => Math.round(n / G) * G, fingers = new Map(); let space = false;
+  const at = ev => { const r = st.getBoundingClientRect(), v = vw(), cx = ev.clientX - r.left, cy = ev.clientY - r.top; return { cx, cy, x: (cx - v.x) / v.z, y: (cy - v.y) / v.z }; };
+  const idAt = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY), e = t && t.closest && t.closest(".cv-world [data-id]"); return e ? e.dataset.id : null; };
+  setTool("kies");
+  st.addEventListener("wheel", ev => {
+    ev.preventDefault(); const p = at(ev), v = vw(), k = ev.deltaMode === 1 ? 16 : 1;
+    if (ev.ctrlKey || ev.metaKey) zoomTo(v.z * Math.exp(-Math.max(-60, Math.min(60, ev.deltaY * k)) * .01), p.cx, p.cy);
+    else { v.x -= (ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX) * k; v.y -= (ev.shiftKey && !ev.deltaX ? 0 : ev.deltaY) * k; place(); }
+  }, { passive: false });
+  st.addEventListener("contextmenu", ev => { if (cv.panned) ev.preventDefault(); });
+  st.addEventListener("pointerdown", ev => {
+    if (ev.target.closest("textarea")) return;
+    if (cv.edit) endEdit();
+    const p = at(ev), v = vw();
+    fingers.set(ev.pointerId, p); cv.panned = false;
+    if (fingers.size === 2) { cancel(); const [a, b] = [...fingers.values()]; cv.act = { kind: "knijp", d: Math.hypot(a.cx - b.cx, a.cy - b.cy), z: v.z, mx: (a.cx + b.cx) / 2, my: (a.cy + b.cy) / 2 }; return; }
+    if (cv.act) return;
+    try { st.setPointerCapture(ev.pointerId); } catch (e) {}
+    st.focus({ preventScroll: true }); ev.preventDefault();
+    const hit = ev.target.closest("[data-id]"), id = hit && hit.dataset.id, e = id && cv.els.get(id), edit = canEdit();
+    const pan = () => { cv.act = { kind: "pan", cx: p.cx, cy: p.cy, vx: v.x, vy: v.y, tap: !id }; st.classList.add("pakt"); };
+    if (ev.button === 1 || ev.button === 2 || space || cv.tool === "hand" || !edit) return pan();
+    if (ev.target.dataset.side) { cv.act = { kind: "pijl", from: id, fs: ev.target.dataset.side }; return; }
+    if (ev.target.classList.contains("cv-grip")) { const b = box(id); cv.act = { kind: "maat", id, x: p.x, y: p.y, w: b.w, h: b.h, was: e }; return; }
+    if (cv.tool === "pijl") { if (e && e.type !== "pijl") cv.act = { kind: "pijl", from: id }; else { toast("Begin op een blok en sleep naar een ander blok."); } return; }
+    if (cv.tool === "vak") { cv.act = { kind: "vak", x: snap(p.x), y: snap(p.y), p }; return; }
+    if (cv.tool === "blok" || cv.tool === "tekst") { cv.act = { kind: "nieuw", type: cv.tool, p }; return; }
+    if (!id) { if (ev.pointerType === "touch") return pan(); cv.act = { kind: "kader", p, keep: ev.shiftKey ? new Set(cv.sel) : new Set() }; return; }
+    let drop = false;
+    if (ev.shiftKey) { if (cv.sel.has(id)) drop = true; else cv.sel.add(id); } else if (!cv.sel.has(id)) cv.sel = new Set([id]);
+    const move = [...withContents(cv.sel)].filter(i => cv.els.get(i) && cv.els.get(i).type !== "pijl");
+    cv.act = { kind: "sleep", id, drop, shift: ev.shiftKey, x: p.x, y: p.y, cx: p.cx, cy: p.cy, was: new Map(move.map(i => [i, cv.els.get(i)])), moved: false };
+    drawAll();
+  });
+  st.addEventListener("pointermove", ev => {
+    const p = at(ev), a = cv.act, v = vw(); if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, p);
+    if (!a) return;
+    if (a.kind === "knijp") { const [f, g] = [...fingers.values()]; if (!g) return; const mx = (f.cx + g.cx) / 2, my = (f.cy + g.cy) / 2; v.x += mx - a.mx; v.y += my - a.my; a.mx = mx; a.my = my; zoomTo(a.z * Math.hypot(f.cx - g.cx, f.cy - g.cy) / (a.d || 1), mx, my); return; }
+    if (a.kind === "pan") { if (Math.hypot(p.cx - a.cx, p.cy - a.cy) > 3) { cv.panned = true; a.tap = false; } v.x = a.vx + p.cx - a.cx; v.y = a.vy + p.cy - a.cy; place(); }
+    else if (a.kind === "sleep") {
+      if (!a.moved && Math.hypot(p.cx - a.cx, p.cy - a.cy) < 4) return;
+      const lead = a.was.get(a.id) || [...a.was.values()][0]; if (!lead) return; a.moved = true;
+      const dx = snap(lead.x + p.x - a.x) - lead.x, dy = snap(lead.y + p.y - a.y) - lead.y;
+      for (const [id, e] of a.was) if (cv.els.has(id)) cv.els.set(id, Object.assign({}, e, { x: e.x + dx, y: e.y + dy }));
+      drawAll();
+    } else if (a.kind === "maat") { cv.els.set(a.id, normEl(Object.assign({}, a.was, { w: snap(a.w + p.x - a.x), h: snap(a.h + p.y - a.y) }))); drawAll(); }
+    else if (a.kind === "kader" || a.kind === "vak") {
+      const q = a.p, x = Math.min(q.x, p.x), y = Math.min(q.y, p.y), w = Math.abs(p.x - q.x), hh = Math.abs(p.y - q.y); a.r = { x, y, w, h: hh };
+      Object.assign(cv.marquee.style, { left: x * v.z + v.x + "px", top: y * v.z + v.y + "px", width: w * v.z + "px", height: hh * v.z + "px" }); cv.marquee.hidden = false;
+      if (a.kind === "kader") {
+        cv.sel = new Set(a.keep);
+        for (const [id, e] of here()) { if (e.type === "pijl") continue; const b = box(id), hitB = e.type === "vak" ? b.x >= x && b.y >= y && b.x + b.w <= x + w && b.y + b.h <= y + hh : b.x < x + w && b.x + b.w > x && b.y < y + hh && b.y + b.h > y; if (hitB) cv.sel.add(id); }
+        for (const [id, n] of cv.nodes) n.classList.toggle("sel", cv.sel.has(id));
+      }
+    } else if (a.kind === "pijl") {
+      const to = idAt(ev), te = to && to !== a.from && cv.els.get(to), b = box(a.from); if (!b) return;
+      a.to = te && te.type !== "pijl" && te.type !== "vak" ? to : null; a.p = p;
+      for (const [id, n] of cv.nodes) n.classList.toggle("doel", id === a.to);
+      const goal = a.to ? box(a.to) : { x: p.x, y: p.y, w: 0, h: 0 }, s = sides(b, goal), pts = route(b, goal, a.fs || s[0], s[1]);
+      a.line = [svgEl("path", { d: pathOf(pts), class: "nieuw" }), svgEl("path", { d: headOf(pts), class: "nieuw" })]; drawArrows();
+    }
+  });
+  function cancel() {
+    const a = cv.act; cv.act = null; cv.marquee.hidden = true; st.classList.remove("pakt");
+    if (a && a.kind === "sleep") for (const [id, e] of a.was) if (cv.els.has(id)) cv.els.set(id, e);
+    if (a && a.kind === "maat") cv.els.set(a.id, a.was);
+    for (const n of cv.nodes.values()) n.classList.remove("doel");
+    drawAll();
+  }
+  cv.cancel = cancel;
+  const up = ev => {
+    fingers.delete(ev.pointerId); const a = cv.act, p = at(ev); if (!a) return;
+    if (a.kind === "knijp") { if (!fingers.size) cv.act = null; return; }
+    cv.act = null; cv.marquee.hidden = true; st.classList.remove("pakt"); for (const n of cv.nodes.values()) n.classList.remove("doel");
+    if (a.kind === "pan") { if (a.tap && ev.button !== 2) cv.sel.clear(); drawAll(); }
+    else if (a.kind === "sleep") {
+      if (a.moved) { const now = [...a.was.keys()].filter(i => cv.els.has(i)).map(i => [i, cv.els.get(i)]); for (const [i, e] of a.was) if (cv.els.has(i)) cv.els.set(i, e); commit(now); }
+      else { if (a.drop) cv.sel.delete(a.id); else if (!a.shift) cv.sel = new Set([a.id]); drawAll(); }
+    } else if (a.kind === "maat") { const now = cv.els.get(a.id); cv.els.set(a.id, a.was); commit([[a.id, now]]); }
+    else if (a.kind === "kader") { if (!a.r) cv.sel = new Set(a.keep); drawAll(); }
+    else if (a.kind === "vak") { const big = a.r && a.r.w > 40 && a.r.h > 40; startEdit(addEl("vak", snap(big ? a.r.x : p.x), snap(big ? a.r.y : p.y), big ? { w: snap(a.r.w), h: snap(a.r.h) } : {})); }
+    else if (a.kind === "nieuw") startEdit(addEl(a.type, snap(p.x - (a.type === "blok" ? 104 : 0)), snap(p.y - (a.type === "blok" ? 36 : 12))));
+    else if (a.kind === "pijl") {
+      setTool("kies");
+      if (a.to) { const dup = here().some(([, e]) => e.type === "pijl" && e.from === a.from && e.to === a.to); if (dup) { toast("Er loopt al een pijl tussen deze blokken."); drawAll(); return; } const id = newId(); cv.sel = new Set([id]); commit([[id, { type: "pijl", part: ui.part, from: a.from, to: a.to, text: "" }]]); }
+      else if (a.p && a.fs) { // losgelaten op een lege plek: nieuw blok met pijl, zoals in Miro
+        const src = box(a.from); if (p.x > src.x && p.x < src.x + src.w && p.y > src.y && p.y < src.y + src.h) { drawAll(); return; }
+        const id = newId(), from = cv.els.get(a.from), pos = { r: [0, -36], l: [-208, -36], t: [-104, -72], b: [-104, 0] }[a.fs];
+        cv.sel = new Set([id]);
+        commit([[id, { type: "blok", part: ui.part, x: snap(p.x + pos[0]), y: snap(p.y + pos[1]), w: 208, h: 72, text: "", k: from.k || "voorstel" }], [newId(), { type: "pijl", part: ui.part, from: a.from, to: id, text: "" }]]);
+        startEdit(id);
+      } else drawAll();
+    }
   };
-  const del = h("button", { type: "button", class: "btn danger", onclick: () => {
-    if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Zeker weten? Klik nog eens"; return; }
-    removeFlow(id); fdlg.close();
-  } }, "Verwijderen");
-  delete fdlg.dataset.sure;
-  fdlg.replaceChildren(h("div", { class: "dlg" },
-    h("div", { class: "dlg-top" }, title, h("button", { type: "button", class: "x-btn", "aria-label": "Sluiten", onclick: () => fdlg.close() }, "×")),
-    h("label", { class: "f" }, h("span", { class: "lbl" }, user ? "Wat wil diegene?" : part === "vragen" ? "Voor wie" : "Wie"), who),
-    flow ? h("div", { class: "f" }, h("span", { class: "lbl" }, "Stappen"), listEl) : null,
-    h("label", { class: "f" }, h("span", { class: "lbl" }, user ? "Codes van de flows, bijvoorbeeld W1, C2" : part === "vragen" ? "Antwoord" : "Toelichting"), note),
-    h("div", { class: "dlg-foot" }, id ? del : h("span"), h("button", { type: "button", class: "btn primary", onclick: save }, "Opslaan"))));
-  fdlg.showModal();
-  const field = at == null ? null : listEl.querySelectorAll("textarea")[at];
-  if (field) { field.focus(); field.closest(".steprow").scrollIntoView({ block: "center" }); }
+  st.addEventListener("pointerup", up); st.addEventListener("pointercancel", ev => { fingers.delete(ev.pointerId); cancel(); });
+  st.addEventListener("dblclick", ev => {
+    if (!canEdit() || ev.target.closest("textarea")) return;
+    const id = idAt(ev); if (id) { cv.sel = new Set([id]); drawAll(); startEdit(id); return; }
+    const p = at(ev); startEdit(addEl("blok", snap(p.x - 104), snap(p.y - 36)));
+  });
+  addEventListener("keyup", ev => { if (ev.key === " ") { space = false; st.classList.remove("ruimte"); } });
+  addEventListener("blur", () => { space = false; st.classList.remove("ruimte"); });
+  addEventListener("keydown", ev => {
+    if (ui.view !== "flows" || !cv.root.isConnected || ev.target.closest("input,textarea,select,dialog,[contenteditable]") || document.querySelector("dialog[open]")) return;
+    const mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase(), done = () => ev.preventDefault();
+    if (k === " " && !ev.target.closest("button")) { space = true; st.classList.add("ruimte"); return done(); }
+    if (mod && (k === "=" || k === "+")) { zoomTo(vw().z * 1.25); return done(); }
+    if (mod && k === "-") { zoomTo(vw().z / 1.25); return done(); }
+    if (mod && k === "0") { zoomTo(1); return done(); }
+    if (k === "escape") { if (cv.act) cancel(); cv.sel.clear(); setTool("kies"); drawAll(); return; }
+    if (!canEdit() || cv.act) return;
+    if (mod && k === "z") { ev.shiftKey ? redo() : undo(); return done(); }
+    if (mod && k === "y") { redo(); return done(); }
+    if (mod && k === "a") { cv.sel = new Set(here().filter(x => x[1].type !== "pijl").map(x => x[0])); drawAll(); return done(); }
+    if (mod && k === "d") { if (cv.sel.size) duplicate(); return done(); }
+    if (mod && (k === "c" || k === "x") && cv.sel.size) { cv.clip = { list: copySel(), n: 0 }; if (k === "x") removeSel(); return done(); }
+    if (mod && k === "v" && cv.clip) { cv.clip.n++; pasteEls(cv.clip.list, 32 * cv.clip.n, 32 * cv.clip.n); return done(); }
+    if (mod || ev.altKey) return;
+    if ((k === "delete" || k === "backspace") && cv.sel.size) { removeSel(); return done(); }
+    if (k === "enter" && cv.sel.size === 1 && !ev.target.closest("button")) { startEdit([...cv.sel][0]); return done(); }
+    const d = { arrowleft: [-8, 0], arrowright: [8, 0], arrowup: [0, -8], arrowdown: [0, 8] }[k];
+    if (d && cv.sel.size) { commit([...withContents(cv.sel)].filter(i => cv.els.get(i).type !== "pijl").map(i => { const e = cv.els.get(i); return [i, Object.assign({}, e, { x: e.x + d[0], y: e.y + d[1] })]; })); return done(); }
+    const t = { v: "kies", h: "hand", b: "blok", n: "blok", t: "tekst", f: "vak", l: "pijl" }[k]; if (t) { setTool(t); done(); }
+  });
 }
 
 /* Taakvenster */
@@ -1134,7 +1598,9 @@ function makeStore(client, room) {
   const fromRow = (name, row) => { const d = {}; for (const k in FIELDS[name]) d[k] = row[FIELDS[name][k]]; return d; };
   const emit = name => { const c = cache[name]; if (c) for (const fn of c.subs) fn(c.rows, c.ready); };
   async function reload(name) {
-    const { data, error } = await client.from(name).select("*");
+    let query = client.from(name).select("*");
+    if (name === "tasks") query = query.neq("sprint", CANVAS); // blokken van de userflows haalt het bord zelf op
+    const { data, error } = await query;
     if (error) throw error;
     const c = cache[name];
     c.rows = new Map(data.map(r => [r.id, fromRow(name, r)])); c.ready = true;
@@ -1218,6 +1684,7 @@ async function start(code) {
   subscribe("events", eventDocs, rebuildEvents);
   subscribe("tasks", tasks, splitFlows);
   loadFlowBase();
+  startCanvas(await roomOf(code));
   sample = !!CFG.assistant; $("fab").hidden = !sample;
   render();
 }
