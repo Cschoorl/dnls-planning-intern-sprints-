@@ -1207,6 +1207,18 @@ $("login").addEventListener("submit", async e => {
   $("login-go").disabled = false;
 });
 $("logout").addEventListener("click", () => { try { localStorage.removeItem("dnls.code"); } catch (e) {} location.reload(); });
+/* GitHub Pages laat browsers de pagina tien minuten bewaren. Staat er een nieuwere versie online, dan laadt het bord die één keer opnieuw. */
+async function refreshIfOld() {
+  if (location.hash) return; // eerst de teamcode uit de link verwerken
+  try {
+    const res = await fetch(location.pathname + location.search, { cache: "no-cache" });
+    const online = Date.parse(res.headers.get("last-modified") || ""), here = Date.parse(document.lastModified);
+    if (!res.ok || !(online > here + 1000) || sessionStorage.getItem("dnls.fresh") === String(online)) return;
+    sessionStorage.setItem("dnls.fresh", String(online));
+    location.reload();
+  } catch (e) {}
+}
+refreshIfOld();
 (async () => {
   if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.supabase) {
     gate("setup", "Dit bord is nog niet gekoppeld aan een database. Vul config.js in; de stappen staan in de README.");
