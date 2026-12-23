@@ -176,7 +176,7 @@ const DAG = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const kort = d => d.getDate() + " " + MND[d.getMonth()].slice(0, 3).replace("maa", "mrt"), lang = d => d.getDate() + " " + MND[d.getMonth()];
 const days = (a, b) => Math.round((b - a) / 864e5);
 const STATUS = { todo: "Gepland", doing: "Bezig", done: "Klaar" };
-let sb = null, shown = "";
+let sb = null, shown = "", flash = null;
 const openState = {};
 
 function screen(text, form, out) {
@@ -247,13 +247,13 @@ function render(data) {
     const { error } = await sb.rpc("portal_feedback_send", { p_ref: ref, p_body: body });
     btn.disabled = false;
     if (error) { note.textContent = "Versturen lukt nu niet. Probeer het later opnieuw."; return; }
-    text.value = ""; note.textContent = "Verstuurd. Dank je wel, het team leest het.";
-    loadPage();
+    text.value = ""; flash = { ref, text: "Verstuurd. Dank je wel, het team leest het." };
+    shown = ""; loadPage();
   };
   const vraagSec = vragen.length ? h("section", { class: "sec" }, h("h2", null, "Vragen aan jullie"),
     vragen.map(v => {
       const text = h("textarea", { rows: 3, "aria-label": "Jullie reactie op: " + v.title, placeholder: "Jullie reactie" });
-      const note = h("p", { class: "muted", role: "status" });
+      const note = h("p", { class: "muted", role: "status" }, flash && flash.ref === v.id ? flash.text : "");
       const btn = h("button", { class: "btn", type: "button" }, "Versturen");
       btn.addEventListener("click", () => sendFb(v.id, text, btn, note));
       return h("div", { class: "q" }, h("b", null, v.title),
@@ -264,13 +264,14 @@ function render(data) {
         h("div", { class: "reply-foot" }, btn, note));
     })) : null;
   const gText = h("textarea", { rows: 4, "aria-label": "Algemene feedback", placeholder: "Wat wil je kwijt aan het team?" });
-  const gNote = h("p", { class: "muted", role: "status" });
+  const gNote = h("p", { class: "muted", role: "status" }, flash && flash.ref === "" ? flash.text : "");
   const gBtn = h("button", { class: "btn", type: "button" }, "Feedback versturen");
   gBtn.addEventListener("click", () => sendFb("", gText, gBtn, gNote));
   const fbSec = h("section", { class: "sec", id: "feedback" }, h("h2", null, "Feedback"),
     h("p", { class: "muted" }, "Iets opvallends, een vraag of een wens? Laat het hier achter. Het team leest het en reageert."),
     h("label", { class: "reply" }, h("span", { class: "lbl" }, "Feedback"), gText),
     h("div", { class: "reply-foot" }, gBtn, gNote));
+  flash = null;
 
   $("page").replaceChildren(...[
     PREVIEW || DEMO ? h("div", { class: "preview" }, h("div", { class: "wrap" }, DEMO ? "Voorbeeld met tekstvoorstellen. Dit is nog niet gekoppeld aan het sprintbord." : "Voorbeeld voor het team: precies dit ziet DNLS na het inloggen.")) : null,
