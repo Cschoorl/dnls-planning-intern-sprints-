@@ -93,7 +93,7 @@ Op `portal.html` ziet DNLS de stand van zaken: de lopende sprint, wat we van DNL
 ```sql
 -- Een sprint, een taak en een moment zichtbaar maken, met de tekst voor DNLS
 insert into public.portal_items (id, kind, ref, shown, title, note)
-values ('sprint:sprint-1', 'sprint', 'sprint-1', true, 'Fundament en richting', '')
+values ('sprint:sprint-1', 'sprint', 'sprint-1', true, 'Voorbeeldsprint', '')
 on conflict (id) do update set shown = true, title = excluded.title, note = excluded.note;
 
 -- Zet shown = false om het weer te verbergen
