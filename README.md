@@ -4,7 +4,7 @@ Intern sprintbord voor het team: taken per sprint, eigenaar en status, een agend
 
 **Link:** https://cschoorl.github.io/dnls-planning-intern-sprints-/
 
-De pagina is één statisch bestand (`index.html`) op GitHub Pages. Alle gegevens staan in Supabase, achter een gedeelde teamcode. In deze repository staat geen planning, geen taak en geen klantinformatie.
+De pagina is één statisch bestand (`index.html`) op GitHub Pages. Alle gegevens staan in Supabase, achter een gedeelde teamcode. In deze repository staan geen planning en geen taken. De eerste versie van de userflows staat er wel in (`flows.json`).
 
 ## Toegang
 
@@ -65,7 +65,9 @@ Een naam toevoegen aan het toewijsmenu: een rij in de tabel `team` (korte id, na
 
 Het tabblad Userflows toont per onderdeel (website, adverteerdersportaal, CRM en CMS) wie wat doet, met een overzicht van gebruikers en een lijst open vragen. Klik op "Bewerken" om tekst en stappen aan te passen, te verplaatsen of te verwijderen. Iedereen met de teamcode ziet de wijziging.
 
-De inhoud staat in de tabel `flows` in Supabase, niet in deze repository. Eenmalig aanzetten: draai `userflows.sql` in Supabase > SQL Editor. Dat bestand maakt de tabel en vult hem, en hoort net als de andere startgegevens in `private/`. Opnieuw draaien overschrijft niets.
+Zonder de tabel `flows` toont de pagina `flows.json` uit deze repository. Aanpassen kan dan alleen in dat bestand.
+
+Bewerken op het bord aanzetten: draai eenmalig `supabase/userflows.sql` in Supabase > SQL Editor. Dat maakt de tabel en vult hem. Vanaf dat moment is de tabel leidend en wordt `flows.json` niet meer gebruikt. Opnieuw draaien overschrijft niets.
 
 ## Lokaal draaien
 

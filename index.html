@@ -655,7 +655,17 @@ function render() {
   $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : renderBoard());
 }
 
-/* Userflows: gebruikers, flows en open vragen. Alles komt uit de tabel flows; er staat geen inhoud in de code. */
+/* Userflows: gebruikers, flows en open vragen. Ze komen uit de tabel flows. Bestaat die nog niet, dan toont de pagina flows.json, zonder bewerken. */
+async function flowsFromFile() {
+  try {
+    const res = await fetch("flows.json", { cache: "no-cache" });
+    if (!res.ok) return;
+    const rows = await res.json();
+    flowDocs.clear();
+    for (const r of rows) { const d = Object.assign({}, r); delete d.id; flowDocs.set(r.id, d); }
+    load.flows = "file"; render();
+  } catch (e) {}
+}
 const PARTS = { gebruikers: "Gebruikers", website: "Website", portaal: "Adverteerdersportaal", crm: "CRM", cms: "CMS", aanvraag: "Aanvraag", vragen: "Open vragen" };
 const PREFIX = { gebruikers: "G", website: "W", portaal: "P", crm: "C", cms: "M", aanvraag: "A", vragen: "V" };
 const SOORT = { nu: "Werkt nu zo", stijn: "In versie van Stijn", voorstel: "Voorstel", open: "Open vraag" };
@@ -678,7 +688,7 @@ function flowSteps(f) {
   for (const s of stepsOf(f)) { if (s.side && groups.length) groups[groups.length - 1].push(s); else groups.push([Object.assign({}, s, { side: false })]); }
   return groups.length ? h("ol", { class: "steps" }, groups.map(g => h("li", null, g.map(stepBox)))) : h("div", { class: "empty" }, "Nog geen stappen");
 }
-const editBtn = (f, label) => h("button", { type: "button", class: "btn small", "aria-label": "Bewerk " + f.id, onclick: () => openFlow(f.id, f.part) }, label || "Bewerken");
+const editBtn = (f, label) => load.flows !== "ok" ? null : h("button", { type: "button", class: "btn small", "aria-label": "Bewerk " + f.id, onclick: () => openFlow(f.id, f.part) }, label || "Bewerken");
 /* Codes als W1 in de tekst van een gebruiker worden links naar die flow, verdeeld over de onderdelen. */
 function userRow(f) {
   const codes = str(f.note).split(/[\s,]+/).filter(Boolean);
@@ -691,7 +701,7 @@ function renderFlows() {
   const list = flowsOf(ui.part);
   let body;
   if (load.flows === "error") body = h("div", { class: "empty" }, "De userflows zijn nog niet bereikbaar. Is de tabel flows al aangemaakt in Supabase? Zie de README, onder Userflows.");
-  else if (load.flows !== "ok") body = h("div", { class: "empty" }, "Userflows laden…");
+  else if (load.flows !== "ok" && load.flows !== "file") body = h("div", { class: "empty" }, "Userflows laden…");
   else if (!list.length) body = h("div", { class: "empty" }, "Hier staat nog niets. Voeg iets toe met de knop rechtsboven.");
   else if (ui.part === "gebruikers") body = h("div", { class: "tbl" }, h("table", null,
     h("thead", null, h("tr", null, ["Gebruiker", "Wat diegene wil", "Website", "Portaal", "CRM", "CMS", "Aanvraag", ""].map(t => h("th", null, t)))), h("tbody", null, list.map(userRow))));
@@ -701,7 +711,8 @@ function renderFlows() {
   else body = h("div", { class: "flows" }, list.map(f => h("section", { class: "flow", id: "flow-" + f.id },
     h("div", { class: "flow-top" }, h("span", { class: "code" }, f.id), h("h3", null, str(f.title)), editBtn(f)),
     f.who ? h("p", null, "Wie: " + f.who) : null, flowSteps(f), f.note ? h("p", null, f.note) : null)));
-  return h("div", { class: "flows" }, tabs, isFlow(ui.part) ? h("div", { class: "legend" }, Object.keys(SOORT).map(k => h("span", null, h("i", { class: "k-" + k }), SOORT[k]))) : null, body);
+  return h("div", { class: "flows" }, tabs, isFlow(ui.part) ? h("div", { class: "legend" }, Object.keys(SOORT).map(k => h("span", null, h("i", { class: "k-" + k }), SOORT[k]))) : null,
+    load.flows === "file" ? h("div", { class: "note" }, "Bewerken op deze pagina kan zodra de tabel flows in Supabase staat. Tot die tijd komen de flows uit flows.json in de repository.") : null, body);
 }
 
 const fdlg = $("fdlg");
@@ -1078,7 +1089,7 @@ function subscribe(name, map, after) {
       if (pendingOpen && tasks.has(pendingOpen)) { const id = pendingOpen; pendingOpen = null; openTask(id); F.title.select(); }
       else if (ui.open) fillDialog();
     }
-  }, () => { clearTimeout(timer); load[name] = "error"; render(); });
+  }, () => { clearTimeout(timer); load[name] = "error"; render(); if (name === "flows") flowsFromFile(); });
 }
 
 /* Opslag: Supabase-tabellen achter een kleine interface (doc/collection/watch). Veldnamen in de pagina links, kolommen rechts. */
