@@ -35,7 +35,7 @@ create table if not exists public.portal_posts (
   created_at timestamptz not null default now()
 );
 
--- Het team beheert deze twee tabellen vanaf het bord, met de teamcode.
+-- Het team vult deze tabellen met de SQL Editor (zie README); er is geen beheerpagina.
 alter table public.portal_items enable row level security;
 alter table public.portal_posts enable row level security;
 grant select, insert, update, delete on public.portal_items, public.portal_posts to anon, authenticated;

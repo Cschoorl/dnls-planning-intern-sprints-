@@ -27,7 +27,7 @@ Voor het team zijn er geen accounts (DNLS heeft een eigen inlog op het portaal, 
 |---|---|---|
 | Pagina | `index.html` | Bord, agenda, userflows, taakvenster en chat. Geen build-stap. |
 | Koppeling | `config.js` | Supabase-URL en de publieke sleutel. |
-| Klantportaal | `portal.html` | Pagina voor DNLS, met een eigen inlog per persoon. Bevat zelf geen gegevens. |
+| Klantportaal | `portal.html` | Pagina voor DNLS, met een eigen inlog per persoon. Bevat zelf geen gegevens. Los van het bord; het bord is niet gewijzigd. |
 | Database portaal | `supabase/portal.sql` | Tabellen `portal_members`, `portal_items`, `portal_posts` en de functie waarmee DNLS leest. |
 | Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `access` en de toegangsregels. |
 | Assistent | `supabase/functions/planner/` | Edge Function die Claude aanroept. De API-sleutel staat alleen daar. |
@@ -79,7 +79,7 @@ De beginversie staat in `flows.json`. Alles wat iemand aanpast, staat als eigen 
 
 Op `portal.html` ziet DNLS de stand van zaken: de lopende sprint, wat we van DNLS nodig hebben, de afspraken, berichten en links. DNLS kan alleen lezen.
 
-**Wat zichtbaar is.** Niets, tot het team het aanvinkt op het tabblad "Portaal DNLS". Titel en toelichting voor DNLS staan los van het bord: wijzigt een titel op het bord, dan verandert het portaal niet mee. Status en datums lopen wel mee. Eigenaren, notities, onderdelen en userflows zijn nooit zichtbaar. "Voorbeeld bekijken" toont precies wat DNLS ziet.
+**Wat zichtbaar is.** Niets, tot het er een rij voor is in de tabel `portal_items` met `shown = true` (zie "Zichtbaar maken" hieronder). Titel en toelichting voor DNLS staan in die tabel en zijn los van het bord. Status en datums van taken en sprints komen wel uit het bord. Eigenaren, notities, onderdelen en userflows zijn nooit zichtbaar. `portal.html#voorbeeld` toont precies wat DNLS ziet, met de teamcode van het bord in dezelfde browser.
 
 **Afscherming.** Accounts van DNLS hebben geen rechten op de tabellen. Ze lezen alleen via de functie `portal_overview()`, die in de database bepaalt wat eruit komt. Geef DNLS dus nooit de teamcode.
 
@@ -87,6 +87,20 @@ Op `portal.html` ziet DNLS de stand van zaken: de lopende sprint, wat we van DNL
 
 1. Draai `supabase/portal.sql` in Supabase > SQL Editor.
 2. Zet onder Authentication "Allow new users to sign up" uit. Een vreemd account ziet ook zonder deze stap niets.
+
+**Zichtbaar maken** (nog zonder beheerpagina; voorbeelden in de SQL Editor):
+
+```sql
+-- Een sprint, een taak en een moment zichtbaar maken, met de tekst voor DNLS
+insert into public.portal_items (id, kind, ref, shown, title, note)
+values ('sprint:sprint-1', 'sprint', 'sprint-1', true, 'Fundament en richting', '')
+on conflict (id) do update set shown = true, title = excluded.title, note = excluded.note;
+
+-- Zet shown = false om het weer te verbergen
+update public.portal_items set shown = false where id = 'task:TAAK-ID';
+```
+
+`kind` is `sprint`, `task` of `event`, en `ref` is het id uit de tabel waar het over gaat. Een taak is alleen zichtbaar als zijn sprint ook zichtbaar is.
 
 **Iemand toegang geven:**
 
