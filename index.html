@@ -276,6 +276,39 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 .gate-card p { margin: 0; color: var(--muted); }
 .gate-card form { display: flex; flex-direction: column; gap: 10px; }
 .gate-card label { display: flex; flex-direction: column; gap: 4px; }
+/* Userflows: per flow een kaart, stappen van links naar rechts, zijstappen onder de stap waar ze bij horen. */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; }
+.flows { display: flex; flex-direction: column; gap: 14px; }
+.flow { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; scroll-margin-top: 16px; }
+.flow-top { display: flex; gap: 10px; align-items: baseline; }
+.flow-top h3 { font-family: var(--display); font-size: 17px; font-weight: 600; margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.flow-top .btn { margin-left: auto; flex: none; }
+.code { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--muted); }
+.flow p { margin: 0; color: var(--muted); max-width: 90ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px 24px; align-items: start; }
+.steps > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.steps > li:not(:last-child)::after { content: "→"; position: absolute; right: -19px; top: 18px; color: var(--muted); font-size: 14px; line-height: 1; }
+.step { border-radius: 10px; padding: 9px 11px; border: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; min-height: 58px; }
+.step small { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+.step.branch { margin-left: 14px; min-height: 0; position: relative; font-size: 12px; }
+.step.branch::before { content: ""; position: absolute; left: -10px; top: -7px; width: 9px; height: 20px; border-left: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); }
+.k-nu { background: var(--overig-soft); } .k-stijn { background: var(--dev-soft); } .k-voorstel { background: var(--data-soft); } .k-open { background: var(--dnls-soft); }
+.step.k-nu small { color: var(--overig); } .step.k-stijn small { color: var(--dev); } .step.k-voorstel small { color: var(--data); } .step.k-open small { color: var(--dnls); }
+.legend .k-nu { background: var(--overig); } .legend .k-stijn { background: var(--dev); } .legend .k-voorstel { background: var(--data); } .legend .k-open { background: var(--dnls); }
+.tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.tbl table { border-collapse: collapse; width: 100%; min-width: 760px; }
+.tbl th, .tbl td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tbl td .link { margin-right: 8px; font-family: var(--mono); font-size: 12px; }
+.steprow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 10px; background: var(--sunk); border-radius: 10px; }
+.steprow textarea { min-height: 54px; }
+.steprow .opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; }
+.steprow .opts select, .steprow .opts input[type="text"] { width: auto; min-width: 0; flex: 0 1 170px; padding: 4px 8px; }
+.steprow .mv { display: flex; flex-direction: column; }
+.steprow label { display: inline-flex; gap: 6px; align-items: center; }
 </style>
 </head>
 <body>
@@ -308,6 +341,7 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 </div>
 <dialog id="dlg" aria-label="Taak"></dialog>
 <dialog id="sdlg" aria-label="Sprint bewerken"></dialog>
+<dialog id="fdlg" aria-label="Userflow bewerken"></dialog>
 <div class="menu" id="menu" role="menu" aria-label="Taak toewijzen" hidden></div>
 <button type="button" class="fab" id="fab" hidden>Assistent planner</button>
 <aside class="chat" id="chat" aria-label="Assistent planner" hidden>
@@ -328,7 +362,7 @@ const MONTHS_FULL = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Ju
 const TRACKS = { design: "Design", dev: "Ontwikkeling", data: "Data", dnls: "Nodig van DNLS", overig: "Overig" };
 const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
 let PEOPLE = {}; // id -> naam, uit de tabel team
-const VIEWS = { bord: "Bord", agenda: "Agenda" };
+const VIEWS = { bord: "Bord", agenda: "Agenda", flows: "Userflows" };
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 
@@ -360,8 +394,8 @@ const copy = v => JSON.parse(JSON.stringify(v));
 
 const CFG = window.SPRINTBORD_CONFIG || {};
 let sb = null, db = null, sample = false;
-const tasks = new Map(), sprintDocs = new Map(), eventDocs = new Map();
-const load = { tasks: "wait", sprints: "wait", events: "wait" }; // wait | slow | ok | error
+const tasks = new Map(), sprintDocs = new Map(), eventDocs = new Map(), flowDocs = new Map();
+const load = { tasks: "wait", sprints: "wait", events: "wait", flows: "wait" }; // wait | slow | ok | error
 
 /* Sprints en momenten komen uit de database; er staat geen planning in de code. */
 let SP = [];
@@ -535,7 +569,7 @@ function renderTools() {
 function renderNote() {
   const n = $("note"); const st = load.tasks;
   let msg = "";
-  if (ui.view === "agenda") msg = "";
+  if (ui.view === "agenda" || ui.view === "flows") msg = "";
   else if (st === "slow") msg = "De gegevens zijn nog niet bereikbaar. Wat je ziet kan verouderd zijn; het bord werkt zichzelf bij zodra de verbinding er is.";
   else if (st === "error") msg = "De verbinding met de gegevens is verbroken. Open het bord opnieuw om verder te werken.";
   n.textContent = msg; n.hidden = !msg;
@@ -603,6 +637,13 @@ function renderAgenda() {
 }
 
 function render() {
+  if (ui.view === "flows") {
+    renderTabs(); renderStrip(); renderTools(); renderNote();
+    $("head").hidden = true;
+    $("main").replaceChildren(renderFlows());
+    return;
+  }
+  $("head").hidden = false;
   if (!SP.length) {
     renderTabs(); renderNote();
     for (const id of ["strip", "head", "tools"]) $(id).replaceChildren();
@@ -612,6 +653,110 @@ function render() {
   if (!ui.sprint || !spById(ui.sprint)) ui.sprint = currentSprint();
   renderTabs(); renderStrip(); renderHead(); renderTools(); renderNote();
   $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : renderBoard());
+}
+
+/* Userflows: gebruikers, flows en open vragen. Alles komt uit de tabel flows; er staat geen inhoud in de code. */
+const PARTS = { gebruikers: "Gebruikers", website: "Website", portaal: "Adverteerdersportaal", crm: "CRM", cms: "CMS", aanvraag: "Aanvraag", vragen: "Open vragen" };
+const PREFIX = { gebruikers: "G", website: "W", portaal: "P", crm: "C", cms: "M", aanvraag: "A", vragen: "V" };
+const SOORT = { nu: "Werkt nu zo", stijn: "In versie van Stijn", voorstel: "Voorstel", open: "Open vraag" };
+ui.part = lsGet("dnls.part", "gebruikers"); if (!PARTS[ui.part]) ui.part = "gebruikers";
+const isFlow = p => p !== "gebruikers" && p !== "vragen";
+const flowsOf = part => [...flowDocs].map(([id, f]) => Object.assign({ id }, f)).filter(f => f.part === part)
+  .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || a.id.localeCompare(b.id));
+const stepsOf = f => Array.isArray(f.steps) ? f.steps.map(s => ({ t: str(s && s.t), k: SOORT[s && s.k] ? s.k : "voorstel", side: !!(s && s.side), p: str(s && s.p) })) : [];
+function goPart(p) { ui.part = p; lsSet("dnls.part", p); render(); }
+function goFlow(id) {
+  const f = flowDocs.get(id); if (!f) return;
+  goPart(f.part);
+  const el = $("flow-" + id); if (el) el.scrollIntoView({ block: "start" });
+}
+function stepBox(s) {
+  return h("div", { class: "step k-" + s.k + (s.side ? " branch" : "") }, h("small", null, (s.p ? s.p + " · " : "") + SOORT[s.k]), s.t);
+}
+function flowSteps(f) {
+  const groups = [];
+  for (const s of stepsOf(f)) { if (s.side && groups.length) groups[groups.length - 1].push(s); else groups.push([Object.assign({}, s, { side: false })]); }
+  return groups.length ? h("ol", { class: "steps" }, groups.map(g => h("li", null, g.map(stepBox)))) : h("div", { class: "empty" }, "Nog geen stappen");
+}
+const editBtn = (f, label) => h("button", { type: "button", class: "btn small", "aria-label": "Bewerk " + f.id, onclick: () => openFlow(f.id, f.part) }, label || "Bewerken");
+/* Codes als W1 in de tekst van een gebruiker worden links naar die flow, verdeeld over de onderdelen. */
+function userRow(f) {
+  const codes = str(f.note).split(/[\s,]+/).filter(Boolean);
+  const cell = p => codes.filter(c => flowDocs.has(c) && flowDocs.get(c).part === p).map(c => h("button", { type: "button", class: "link", title: flowDocs.get(c).title, onclick: () => goFlow(c) }, c));
+  return h("tr", null, h("td", null, h("b", null, str(f.title))), h("td", null, str(f.who)), ["website", "portaal", "crm", "cms", "aanvraag"].map(p => h("td", null, cell(p))), h("td", null, editBtn(f)));
+}
+function renderFlows() {
+  const tabs = h("div", { class: "tools" }, Object.keys(PARTS).map(p => h("button", { type: "button", class: "chip", "aria-pressed": String(ui.part === p), onclick: () => goPart(p) }, PARTS[p], h("span", { class: "n" }, flowsOf(p).length))),
+    h("button", { type: "button", class: "btn primary push", hidden: load.flows !== "ok", onclick: () => openFlow(null, ui.part) }, ui.part === "gebruikers" ? "+ Gebruiker" : ui.part === "vragen" ? "+ Vraag" : "+ Flow"));
+  const list = flowsOf(ui.part);
+  let body;
+  if (load.flows === "error") body = h("div", { class: "empty" }, "De userflows zijn nog niet bereikbaar. Is de tabel flows al aangemaakt in Supabase? Zie de README, onder Userflows.");
+  else if (load.flows !== "ok") body = h("div", { class: "empty" }, "Userflows laden…");
+  else if (!list.length) body = h("div", { class: "empty" }, "Hier staat nog niets. Voeg iets toe met de knop rechtsboven.");
+  else if (ui.part === "gebruikers") body = h("div", { class: "tbl" }, h("table", null,
+    h("thead", null, h("tr", null, ["Gebruiker", "Wat diegene wil", "Website", "Portaal", "CRM", "CMS", "Aanvraag", ""].map(t => h("th", null, t)))), h("tbody", null, list.map(userRow))));
+  else if (ui.part === "vragen") body = h("div", { class: "flows" }, list.map(f => h("section", { class: "flow", id: "flow-" + f.id },
+    h("div", { class: "flow-top" }, h("span", { class: "code" }, f.id), h("h3", null, str(f.title)), editBtn(f, f.note ? "Bewerken" : "Beantwoorden")),
+    f.who ? h("p", null, "Voor: " + f.who) : null, h("p", null, f.note ? "Antwoord: " + f.note : "Nog geen antwoord"))));
+  else body = h("div", { class: "flows" }, list.map(f => h("section", { class: "flow", id: "flow-" + f.id },
+    h("div", { class: "flow-top" }, h("span", { class: "code" }, f.id), h("h3", null, str(f.title)), editBtn(f)),
+    f.who ? h("p", null, "Wie: " + f.who) : null, flowSteps(f), f.note ? h("p", null, f.note) : null)));
+  return h("div", { class: "flows" }, tabs, isFlow(ui.part) ? h("div", { class: "legend" }, Object.keys(SOORT).map(k => h("span", null, h("i", { class: "k-" + k }), SOORT[k]))) : null, body);
+}
+
+const fdlg = $("fdlg");
+function openFlow(id, part) {
+  const start = id ? flowDocs.get(id) : null;
+  if (id && !start) return;
+  const before = JSON.stringify(start), flow = isFlow(part), user = part === "gebruikers";
+  let steps = start ? stepsOf(start) : flow ? [{ t: "", k: "voorstel", side: false, p: "" }] : [];
+  const title = h("input", { type: "text", maxlength: 200, value: start ? str(start.title) : "", placeholder: user ? "Gebruiker" : part === "vragen" ? "Vraag" : "Naam van de flow", "aria-label": "Titel" });
+  const who = h("textarea", { rows: 2, maxlength: 600, value: start ? str(start.who) : "" });
+  const note = h("textarea", { rows: 3, maxlength: 2000, value: start ? str(start.note) : "" });
+  const listEl = h("div", { class: "f" });
+  const draw = () => listEl.replaceChildren(...steps.map((s, i) => {
+    const move = d => { const j = i + d; if (j < 0 || j >= steps.length) return; [steps[i], steps[j]] = [steps[j], steps[i]]; draw(); };
+    return h("div", { class: "steprow" },
+      h("textarea", { rows: 2, maxlength: 400, value: s.t, placeholder: "Wat gebeurt er?", "aria-label": "Stap " + (i + 1), oninput: e => { s.t = e.target.value; } }),
+      h("div", { class: "mv" },
+        h("button", { type: "button", class: "x-btn", "aria-label": "Stap " + (i + 1) + " omhoog", disabled: i === 0, onclick: () => move(-1) }, "↑"),
+        h("button", { type: "button", class: "x-btn", "aria-label": "Stap " + (i + 1) + " omlaag", disabled: i === steps.length - 1, onclick: () => move(1) }, "↓"),
+        h("button", { type: "button", class: "x-btn", "aria-label": "Stap " + (i + 1) + " verwijderen", onclick: () => { steps.splice(i, 1); draw(); } }, "×")),
+      h("div", { class: "opts" },
+        h("select", { "aria-label": "Soort stap " + (i + 1), onchange: e => { s.k = e.target.value; } }, Object.keys(SOORT).map(k => h("option", { value: k, selected: s.k === k }, SOORT[k]))),
+        h("input", { type: "text", maxlength: 60, value: s.p, placeholder: "Door wie (mag leeg)", "aria-label": "Door wie, stap " + (i + 1), oninput: e => { s.p = e.target.value; } }),
+        h("label", null, h("input", { type: "checkbox", checked: s.side, onchange: e => { s.side = e.target.checked; } }), "Zijstap bij de stap erboven")));
+  }), h("button", { type: "button", class: "btn small", onclick: () => { steps.push({ t: "", k: "voorstel", side: false, p: "" }); draw(); const a = listEl.querySelectorAll("textarea"); a[a.length - 1].focus(); } }, "+ Stap"));
+  if (flow) draw();
+  const save = () => {
+    const data = { title: title.value.trim(), who: who.value.trim(), note: note.value.trim() };
+    if (!data.title) { toast("Vul eerst een titel in."); title.focus(); return; }
+    data.steps = flow ? steps.map(s => ({ t: s.t.trim(), k: s.k, side: s.side, p: s.p.trim() })).filter(s => s.t) : [];
+    if (id) {
+      if (!flowDocs.has(id)) { toast("Een ander heeft dit intussen verwijderd."); return; }
+      if (JSON.stringify(flowDocs.get(id)) !== before && !fdlg.dataset.sure) {
+        fdlg.dataset.sure = "1"; toast("Een ander heeft dit intussen aangepast. Klik nog eens op Opslaan om die versie te vervangen."); return;
+      }
+      write("f:" + id, () => db.doc("flows/" + id).update(data));
+    } else {
+      const nums = [...flowDocs.keys()].map(k => k.startsWith(PREFIX[part]) ? Number(k.slice(1)) || 0 : 0), nid = PREFIX[part] + (Math.max(0, ...nums) + 1);
+      data.part = part; data.order = Math.max(0, ...flowsOf(part).map(f => Number(f.order) || 0)) + 1;
+      write("f:" + nid, () => db.doc("flows/" + nid).set(data));
+    }
+    fdlg.close();
+  };
+  const del = h("button", { type: "button", class: "btn danger", onclick: () => {
+    if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Zeker weten? Klik nog eens"; return; }
+    write("f:" + id, () => db.doc("flows/" + id).delete()); fdlg.close();
+  } }, "Verwijderen");
+  delete fdlg.dataset.sure;
+  fdlg.replaceChildren(h("div", { class: "dlg" },
+    h("div", { class: "dlg-top" }, title, h("button", { type: "button", class: "x-btn", "aria-label": "Sluiten", onclick: () => fdlg.close() }, "×")),
+    h("label", { class: "f" }, h("span", { class: "lbl" }, user ? "Wat wil diegene?" : part === "vragen" ? "Voor wie" : "Wie"), who),
+    flow ? h("div", { class: "f" }, h("span", { class: "lbl" }, "Stappen"), listEl) : null,
+    h("label", { class: "f" }, h("span", { class: "lbl" }, user ? "Codes van de flows, bijvoorbeeld W1, C2" : part === "vragen" ? "Antwoord" : "Toelichting"), note),
+    h("div", { class: "dlg-foot" }, id ? del : h("span"), h("button", { type: "button", class: "btn primary", onclick: save }, "Opslaan"))));
+  fdlg.showModal();
 }
 
 /* Taakvenster */
@@ -940,7 +1085,8 @@ function subscribe(name, map, after) {
 const FIELDS = {
   tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", order: "sort_order" },
   sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar" },
-  events: { d: "day", k: "kind", t: "title", s: "detail" }
+  events: { d: "day", k: "kind", t: "title", s: "detail" },
+  flows: { part: "part", title: "title", who: "who", note: "note", steps: "steps", order: "sort_order" }
 };
 function makeStore(client, room) {
   const cache = {}, timers = {};
@@ -1031,6 +1177,7 @@ async function start(code) {
   subscribe("sprints", sprintDocs, rebuildSprints);
   subscribe("events", eventDocs, rebuildEvents);
   subscribe("tasks", tasks);
+  subscribe("flows", flowDocs);
   sample = !!CFG.assistant; $("fab").hidden = !sample;
   render();
 }

@@ -114,6 +114,27 @@ create policy tasks_code on public.tasks
   for all to anon, authenticated
   using ((select public.has_access())) with check ((select public.has_access()));
 
+-- Userflows: gebruikers, flows en open vragen.
+create table if not exists public.flows (
+  id         text primary key,          -- korte code, zoals W1
+  part       text not null check (part in ('gebruikers', 'website', 'portaal', 'crm', 'cms', 'aanvraag', 'vragen')),
+  title      text not null,
+  who        text not null default '',
+  note       text not null default '',  -- toelichting, antwoord, of bij gebruikers de codes van de flows
+  steps      jsonb not null default '[]'::jsonb,
+  sort_order double precision not null default 0,
+  updated_at timestamptz not null default now()
+);
+drop trigger if exists flows_touch on public.flows;
+create trigger flows_touch before update on public.flows
+  for each row execute function public.touch_updated_at();
+alter table public.flows enable row level security;
+grant select, insert, update, delete on public.flows to anon, authenticated;
+drop policy if exists flows_code on public.flows;
+create policy flows_code on public.flows
+  for all to anon, authenticated
+  using ((select public.has_access())) with check ((select public.has_access()));
+
 -- De teamcode instellen of wijzigen (vervang de tekst tussen de aanhalingstekens):
 --   insert into public.access (id, code_hash)
 --   values (1, encode(sha256(convert_to('KIES-EEN-LANGE-CODE', 'UTF8')), 'hex'))

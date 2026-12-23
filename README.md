@@ -25,9 +25,9 @@ Er zijn geen accounts. Iedereen vult één keer per apparaat dezelfde teamcode i
 
 | Onderdeel | Waar | Wat |
 |---|---|---|
-| Pagina | `index.html` | Bord, agenda, taakvenster en chat. Geen build-stap. |
+| Pagina | `index.html` | Bord, agenda, userflows, taakvenster en chat. Geen build-stap. |
 | Koppeling | `config.js` | Supabase-URL en de publieke sleutel. |
-| Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `access` en de toegangsregels. |
+| Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `flows`, `access` en de toegangsregels. |
 | Assistent | `supabase/functions/planner/` | Edge Function die Claude aanroept. De API-sleutel staat alleen daar. |
 | Startgegevens | `private/` | Niet in git. Staat lokaal bij Caesar, samen met de teamcode. |
 
@@ -60,6 +60,12 @@ Zet daarna `assistant: true` in `config.js` en push. De functie controleert zelf
 - **Assistent planner:** knop rechtsonder. Beschrijf wat er verandert; de wijzigingen worden toegepast en zijn per antwoord terug te draaien.
 
 Een naam toevoegen aan het toewijsmenu: een rij in de tabel `team` (korte id, naam, volgorde).
+
+## Userflows
+
+Het tabblad Userflows toont per onderdeel (website, adverteerdersportaal, CRM en CMS) wie wat doet, met een overzicht van gebruikers en een lijst open vragen. Klik op "Bewerken" om tekst en stappen aan te passen, te verplaatsen of te verwijderen. Iedereen met de teamcode ziet de wijziging.
+
+De inhoud staat in de tabel `flows` in Supabase, niet in deze repository. Eenmalig aanzetten: draai `userflows.sql` in Supabase > SQL Editor. Dat bestand maakt de tabel en vult hem, en hoort net als de andere startgegevens in `private/`. Opnieuw draaien overschrijft niets.
 
 ## Lokaal draaien
 
