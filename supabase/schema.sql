@@ -69,7 +69,7 @@ create table if not exists public.tasks (
   sprint     text not null,
   track      text not null default 'overig',
   status     text not null default 'todo' check (status in ('todo', 'doing', 'review', 'done')),
-  owner      text not null default '',  -- team.slug, of leeg
+  owner      text not null default '',  -- één of meer team.slug met een komma ertussen ("caesar,max"), of leeg
   subs       jsonb not null default '[]'::jsonb,
   notes      text not null default '',
   added      boolean not null default false,

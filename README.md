@@ -54,7 +54,7 @@ Zet daarna `assistant: true` in `config.js` en push. De functie controleert zelf
 
 ## Dagelijks gebruik
 
-- **Taak toewijzen:** klik op "+ Toewijzen" op een kaart en kies een naam.
+- **Taak toewijzen:** klik op "+ Toewijzen" op een kaart en vink één of meer namen aan. Het menu blijft open tot je op "Klaar" of ernaast klikt. Het filter bovenaan toont een gedeelde taak bij iedereen die erop staat.
 - **Status wijzigen:** sleep een kaart naar een andere kolom, of open de taak.
 - **Sprint aanpassen:** "Sprint bewerken" rechtsboven de sprinttitel.
 - **Assistent planner:** knop rechtsonder. Beschrijf wat er verandert; de wijzigingen worden toegepast en zijn per antwoord terug te draaien.

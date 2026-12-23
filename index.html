@@ -176,6 +176,10 @@ details.fold > summary:hover { color: var(--ink); }
 .asg.none { color: var(--muted); padding: 4px 8px; }
 .asg.none:hover { color: var(--accent-text); background: var(--accent-soft); }
 .asg:disabled { cursor: default; opacity: .6; }
+.asg.multi { padding: 2px 4px 2px 2px; }
+.avs { display: inline-flex; }
+.avs .av + .av { margin-left: -3px; }
+.avs .av { box-shadow: 0 0 0 2px var(--bg); }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
@@ -195,6 +199,8 @@ details.fold > summary:hover { color: var(--ink); }
 .menu button { display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 7px 8px; border-radius: 8px; text-align: left; font-weight: 500; }
 .menu button:hover, .menu button:focus-visible { background: var(--sunk); }
 .menu button[aria-checked="true"]::after { content: "✓"; margin-left: auto; color: var(--accent-text); font-weight: 600; }
+.menu .hint { padding: 4px 8px 2px; font-size: 12px; color: var(--muted); }
+.menu button.ready { justify-content: center; color: var(--accent-text); font-weight: 600; }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 
 
@@ -233,6 +239,9 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 .dlg-top input { font-family: var(--display); font-size: 18px; font-weight: 600; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .fields label, .f { display: flex; flex-direction: column; gap: 4px; }
+.fields label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.owners { display: flex; flex-wrap: wrap; gap: 6px; }
+.owners .chip { padding: 4px 12px 4px 10px; }
 .sub { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 4px 0; }
 .sub input[type="checkbox"] { margin-top: 3px; accent-color: var(--accent); }
 .sub.d span { color: var(--muted); text-decoration: line-through; }
@@ -390,7 +399,11 @@ function sortedTasks(filter) {
   out.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || str(a.title).localeCompare(str(b.title)));
   return out;
 }
-const ownerOk = t => ui.owner === "all" || (ui.owner === "none" ? !PEOPLE[t.owner] : t.owner === ui.owner);
+/* Eigenaren: één taak kan bij meerdere mensen liggen. In de database staat dat als team-id's met een komma ertussen. */
+const normOwners = list => Object.keys(PEOPLE).filter(p => list.includes(p));
+const ownersOf = t => normOwners(str(t.owner).split(",").map(x => x.trim()));
+const namesOf = list => list.map(p => PEOPLE[p]).join(list.length === 2 ? " en " : ", ");
+const ownerOk = t => ui.owner === "all" || (ui.owner === "none" ? !ownersOf(t).length : ownersOf(t).includes(ui.owner));
 const stOf = t => STATUS[t.status] ? t.status : "todo";
 const trOf = t => TRACKS[t.track] ? t.track : "overig";
 const subsOf = t => Array.isArray(t.subs) ? t.subs.map(s => ({ t: str(s && s.t), d: !!(s && s.d) })) : [];
@@ -405,10 +418,12 @@ function avatar(p) {
   return h("span", { class: "av " + (PEOPLE[p] ? "p" + (Object.keys(PEOPLE).indexOf(p) % 6) : "none"), "aria-hidden": "true" }, PEOPLE[p] ? PEOPLE[p][0] : "–");
 }
 function asgBtn(t) {
-  const p = PEOPLE[t.owner] ? t.owner : "";
-  return h("button", { type: "button", class: "asg" + (p ? "" : " none"), "aria-haspopup": "menu", disabled: !db,
-    title: p ? "Eigenaar wijzigen" : "Taak toewijzen",
-    onclick: e => { e.stopPropagation(); openMenu(e.currentTarget, t.id); } }, p ? [avatar(p), PEOPLE[p]] : "+ Toewijzen");
+  const who = ownersOf(t);
+  return h("button", { type: "button", class: "asg" + (who.length ? who.length > 1 ? " multi" : "" : " none"), "aria-haspopup": "menu", disabled: !db,
+    title: who.length ? "Toegewezen aan " + namesOf(who) + ". Klik om te wijzigen." : "Taak toewijzen",
+    "aria-label": who.length ? "Toegewezen aan " + namesOf(who) + ", wijzigen" : "Taak toewijzen",
+    onclick: e => { e.stopPropagation(); openMenu(e.currentTarget, t.id); } },
+    !who.length ? "+ Toewijzen" : who.length === 1 ? [avatar(who[0]), PEOPLE[who[0]]] : h("span", { class: "avs" }, who.map(avatar)));
 }
 const menu = $("menu");
 let menuFor = null;
@@ -416,16 +431,22 @@ function closeMenu() { if (!menu.hidden) { menu.hidden = true; menuFor = null; }
 function openMenu(btn, id) {
   if (menuFor === id && !menu.hidden) { closeMenu(); return; }
   const t = tasks.get(id); if (!t) return;
-  const cur = PEOPLE[t.owner] ? t.owner : "";
-  const pick = p => {
-    closeMenu(); if (p === cur) return;
-    patchTask(id, { owner: p });
-    toast(p ? "Toegewezen aan " + PEOPLE[p] : "Toewijzing verwijderd");
-  };
-  menu.replaceChildren(h("div", { class: "lbl" }, "Toewijzen aan"),
-    ...Object.keys(PEOPLE).map(p => h("button", { type: "button", role: "menuitemradio", "aria-checked": String(cur === p), onclick: () => pick(p) }, avatar(p), PEOPLE[p])),
+  let cur = ownersOf(t);
+  /* Het menu blijft open na een keuze, zodat je meerdere namen achter elkaar kunt aanvinken. */
+  const items = Object.keys(PEOPLE).map(p => h("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(cur.includes(p)),
+    onclick: e => {
+      cur = normOwners(cur.includes(p) ? cur.filter(x => x !== p) : cur.concat([p]));
+      e.currentTarget.setAttribute("aria-checked", String(cur.includes(p)));
+      patchTask(id, { owner: cur.join(",") });
+    } }, avatar(p), PEOPLE[p]));
+  menu.replaceChildren(h("div", { class: "lbl" }, "Toewijzen aan"), ...items,
+    h("div", { class: "hint" }, "Meerdere namen mogelijk"),
     h("hr"),
-    h("button", { type: "button", role: "menuitemradio", "aria-checked": String(!cur), onclick: () => pick("") }, avatar(""), "Niemand"));
+    h("button", { type: "button", role: "menuitem", onclick: () => {
+      closeMenu(); if (!cur.length) return;
+      patchTask(id, { owner: "" }); toast("Toewijzing verwijderd");
+    } }, avatar(""), "Niemand"),
+    h("button", { type: "button", role: "menuitem", class: "ready", onclick: closeMenu }, "Klaar"));
   menu.hidden = false; menuFor = id;
   const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
   const left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8));
@@ -504,8 +525,8 @@ function renderTools() {
   tools.hidden = false;
   const open = sortedTasks(t => t.sprint === ui.sprint && stOf(t) !== "done");
   const opts = [["all", "Iedereen", open.length]].concat(
-    Object.keys(PEOPLE).map(p => [p, PEOPLE[p], open.filter(t => t.owner === p).length]),
-    [["none", "Niet toegewezen", open.filter(t => !PEOPLE[t.owner]).length]]);
+    Object.keys(PEOPLE).map(p => [p, PEOPLE[p], open.filter(t => ownersOf(t).includes(p)).length]),
+    [["none", "Niet toegewezen", open.filter(t => !ownersOf(t).length).length]]);
   tools.replaceChildren(h("span", { class: "lbl" }, "Toon"),
     ...opts.map(([k, label, n]) => h("button", { type: "button", class: "chip", "aria-pressed": String(ui.owner === k), title: n + " open in deze sprint",
       onclick: () => { ui.owner = k; lsSet("dnls.owner", k); render(); } }, PEOPLE[k] ? avatar(k) : null, label, h("span", { class: "n" }, n))),
@@ -602,7 +623,7 @@ function sel(id, label, map, extra) {
 }
 function buildDialog() {
   const title = h("input", { type: "text", id: "t-title", "aria-label": "Titel", placeholder: "Wat moet er gebeuren?" });
-  const status = sel("t-status", "Status", STATUS), owner = sel("t-owner", "Eigenaar", PEOPLE, [["", "Niet toegewezen"]]);
+  const status = sel("t-status", "Status", STATUS), owners = h("div", { class: "owners", id: "t-owners", role: "group", "aria-label": "Toegewezen aan" });
   const sprint = sel("t-sprint", "Sprint", {}), track = sel("t-track", "Spoor", TRACKS);
   const subs = h("div", { id: "t-subs" });
   const subNew = h("input", { type: "text", id: "t-subnew", placeholder: "Onderdeel toevoegen en Enter", "aria-label": "Onderdeel toevoegen" });
@@ -612,7 +633,6 @@ function buildDialog() {
   const curSubs = () => { const t = cur(); return t ? subsOf(t) : []; };
   title.addEventListener("change", () => { const v = title.value.trim(); if (v) patchTask(ui.open, { title: v }); });
   status.s.addEventListener("change", () => patchTask(ui.open, { status: status.s.value }));
-  owner.s.addEventListener("change", () => patchTask(ui.open, { owner: owner.s.value }));
   sprint.s.addEventListener("change", () => patchTask(ui.open, { sprint: sprint.s.value }));
   track.s.addEventListener("change", () => patchTask(ui.open, { track: track.s.value }));
   notes.addEventListener("change", () => patchTask(ui.open, { notes: notes.value }));
@@ -628,21 +648,27 @@ function buildDialog() {
   });
   dlg.replaceChildren(h("div", { class: "dlg" },
     h("div", { class: "dlg-top" }, title, h("button", { type: "button", class: "x-btn", "aria-label": "Sluiten", onclick: closeTask }, "×")),
-    h("div", { class: "fields" }, status.wrap, owner.wrap, sprint.wrap, track.wrap),
+    h("div", { class: "f" }, h("span", { class: "lbl" }, "Toegewezen aan"), owners),
+    h("div", { class: "fields" }, status.wrap, track.wrap, sprint.wrap),
     h("div", { class: "f" }, h("span", { class: "lbl" }, "Onderdelen"), subs, subNew),
     h("div", { class: "f" }, h("span", { class: "lbl" }, "Notities"), notes),
     h("div", { class: "dlg-foot" }, del, h("button", { type: "button", class: "btn", onclick: closeTask }, "Sluiten"))));
-  F = { title, status: status.s, owner: owner.s, sprint: sprint.s, track: track.s, subs, notes, del, curSubs };
+  F = { title, status: status.s, owners, sprint: sprint.s, track: track.s, subs, notes, del, curSubs };
 }
 function fillDialog() {
   const t = tasks.get(ui.open); if (!t) { closeTask(); return; }
   const a = document.activeElement;
   if (a !== F.title) F.title.value = str(t.title);
   if (a !== F.status) F.status.value = stOf(t);
-  if (a !== F.owner) {
-    F.owner.replaceChildren(h("option", { value: "" }, "Niet toegewezen"), ...Object.keys(PEOPLE).map(p => h("option", { value: p }, PEOPLE[p])));
-    F.owner.value = PEOPLE[t.owner] ? t.owner : "";
+  /* Per naam een aan/uit-knop. Bestaande knoppen worden bijgewerkt in plaats van vervangen, zodat de focus blijft staan. */
+  const who = ownersOf(t), ids = Object.keys(PEOPLE);
+  if (F.owners.dataset.ids !== ids.join(",")) {
+    F.owners.dataset.ids = ids.join(",");
+    F.owners.replaceChildren(...ids.map(p => h("button", { type: "button", class: "chip", "data-p": p, disabled: !db,
+      onclick: () => { const cur = tasks.get(ui.open); if (!cur) return; const now = ownersOf(cur);
+        patchTask(ui.open, { owner: normOwners(now.includes(p) ? now.filter(x => x !== p) : now.concat([p])).join(",") }); } }, avatar(p), PEOPLE[p])));
   }
+  for (const b of F.owners.children) b.setAttribute("aria-pressed", String(who.includes(b.dataset.p)));
   if (a !== F.sprint) {
     F.sprint.replaceChildren(...SP.map(s => h("option", { value: s.id }, s.label + (s.title ? " · " + s.title : ""))));
     F.sprint.value = spById(t.sprint) ? t.sprint : SP[0].id;
@@ -709,7 +735,7 @@ function boardState() {
   return JSON.stringify({
     vandaag: iso(today), gekozen_sprint: ui.sprint,
     sprints: SP.map(s => ({ id: s.id, naam: s.label, titel: s.title, start: s.start, eind: s.end, doel: s.doel, klaar_als: s.klaar })),
-    taken: sortedTasks().map(t => ({ id: t.id, sprint: t.sprint, spoor: trOf(t), status: stOf(t), eigenaar: PEOPLE[t.owner] ? t.owner : "", titel: str(t.title).slice(0, 160) })),
+    taken: sortedTasks().map(t => ({ id: t.id, sprint: t.sprint, spoor: trOf(t), status: stOf(t), eigenaren: ownersOf(t), titel: str(t.title).slice(0, 160) })),
     momenten: EVENTS.map(e => ({ id: e.id, datum: e.d, soort: e.k, titel: e.t })),
     team: Object.keys(PEOPLE).map(id => ({ id, naam: PEOPLE[id] }))
   });
@@ -717,12 +743,19 @@ function boardState() {
 function applyOps(ops) {
   const done = [], undo = [];
   const strs = v => Array.isArray(v) ? v.map(x => clean(x, 200)).filter(Boolean).slice(0, 20) : [];
+  /* Eigenaren uit een wijziging: een lijst ("eigenaren") of één naam ("eigenaar"). Geeft null als er niets bruikbaars staat. */
+  const ownersIn = op => {
+    const raw = Array.isArray(op.eigenaren) ? op.eigenaren : typeof op.eigenaar === "string" ? op.eigenaar.split(",") : null;
+    if (!raw) return null;
+    const ids = raw.map(x => str(x).trim()).filter(Boolean), ok = normOwners(ids);
+    return ids.length && !ok.length ? null : ok;
+  };
   ops.forEach((op, i) => {
     if (!op || typeof op !== "object") return;
     if (op.type === "taak_toevoegen") {
       const title = clean(op.titel, 200); if (!title) return;
       const data = { title, sprint: spById(op.sprint) ? op.sprint : ui.sprint, track: TRACKS[op.spoor] ? op.spoor : "overig", status: STATUS[op.status] ? op.status : "todo",
-        owner: PEOPLE[op.eigenaar] ? op.eigenaar : "", subs: strs(op.onderdelen).map(t => ({ t, d: false })), notes: clean(op.notities, 2000), added: true, order: Date.now() + i };
+        owner: (ownersIn(op) || []).join(","), subs: strs(op.onderdelen).map(t => ({ t, d: false })), notes: clean(op.notities, 2000), added: true, order: Date.now() + i };
       const ref = db.collection("tasks").doc();
       write("t:" + ref.id, () => ref.set(data));
       undo.push(() => write("t:" + ref.id, () => ref.delete()));
@@ -734,7 +767,8 @@ function applyOps(ops) {
       if (spById(op.sprint) && op.sprint !== old.sprint) { patch.sprint = op.sprint; what.push("naar " + spById(op.sprint).label); }
       if (TRACKS[op.spoor] && op.spoor !== old.track) { patch.track = op.spoor; what.push(TRACKS[op.spoor]); }
       if (STATUS[op.status] && op.status !== old.status) { patch.status = op.status; what.push(STATUS[op.status].toLowerCase()); }
-      if (typeof op.eigenaar === "string" && (op.eigenaar === "" || PEOPLE[op.eigenaar]) && op.eigenaar !== str(old.owner)) { patch.owner = op.eigenaar; what.push(op.eigenaar ? "voor " + PEOPLE[op.eigenaar] : "niet toegewezen"); }
+      const want = ownersIn(op);
+      if (want && want.join(",") !== ownersOf(old).join(",")) { patch.owner = want.join(","); what.push(want.length ? "voor " + namesOf(want) : "niet toegewezen"); }
       if (typeof op.notities === "string") { patch.notes = clean(op.notities, 2000); what.push("notities"); }
       const extra = strs(op.onderdelen_erbij);
       if (extra.length) { patch.subs = subsOf(old).concat(extra.map(t => ({ t, d: false }))); what.push(extra.length + " onderdelen erbij"); }

@@ -17,8 +17,8 @@ Antwoord met alleen één JSON-object in deze vorm:
 {"antwoord": "korte reactie in het Nederlands, in gewone tekst", "wijzigingen": []}
 
 Mogelijke wijzigingen (laat velden weg die niet veranderen):
-{"type":"taak_toevoegen","titel":"…","sprint":"<sprint-id>","spoor":"design|dev|data|dnls|overig","eigenaar":"<team-id of leeg>","status":"todo|doing|review|done","onderdelen":["…"],"notities":"…"}
-{"type":"taak_wijzigen","id":"…","titel":"…","sprint":"…","spoor":"…","eigenaar":"…","status":"…","notities":"…","onderdelen_erbij":["…"]}
+{"type":"taak_toevoegen","titel":"…","sprint":"<sprint-id>","spoor":"design|dev|data|dnls|overig","eigenaren":["<team-id>"],"status":"todo|doing|review|done","onderdelen":["…"],"notities":"…"}
+{"type":"taak_wijzigen","id":"…","titel":"…","sprint":"…","spoor":"…","eigenaren":["<team-id>"],"status":"…","notities":"…","onderdelen_erbij":["…"]}
 {"type":"taak_verwijderen","id":"…"}
 {"type":"sprint_wijzigen","id":"…","titel":"…","doel":"…","klaar":"…","start":"JJJJ-MM-DD","eind":"JJJJ-MM-DD"}
 {"type":"sprint_toevoegen","naam":"Sprint 6","titel":"…","start":"JJJJ-MM-DD","eind":"JJJJ-MM-DD","doel":"…","klaar":"…"}
@@ -28,6 +28,7 @@ Mogelijke wijzigingen (laat velden weg die niet veranderen):
 
 Regels:
 - Gebruik alleen id's uit de huidige stand: sprint-id's uit "sprints", taak-id's uit "taken", moment-id's uit "momenten" en eigenaren uit "team". Verzin geen id's.
+- Een taak kan bij meerdere teamleden liggen. "eigenaren" is steeds de volledige lijst: wie er niet in staat, wordt van de taak gehaald. Een lege lijst betekent niet toegewezen. Komt er iemand bij, neem dan de bestaande eigenaren uit de stand over en voeg de nieuwe toe.
 - Verandert de inhoud van een sprint, werk dan ook het doel en "klaar als" van die sprint bij zodat de samenvatting klopt. Houd die teksten elk bij één of twee zinnen.
 - Verschuift een sprint in de tijd, pas dan ook de sprints erna aan als ze anders overlappen, en verschuif de momenten (demo, link sturen, feedback) die bij die sprints horen mee. Zeg in je antwoord wat je hebt verschoven.
 - Houd taaktitels kort en concreet; details horen in onderdelen of notities.
