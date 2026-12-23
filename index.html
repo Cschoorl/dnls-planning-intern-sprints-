@@ -229,7 +229,7 @@ details.month > summary { display: flex; color: var(--ink); align-items: baselin
 .day .x small { color: var(--muted); font-size: 12px; }
 .day.demo .x small { color: var(--ink); opacity: .75; }
 
-input[type="text"], input[type="password"], input[type="date"], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+input[type="text"], input[type="password"], input[type="date"], input[type="url"], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
 textarea { resize: vertical; min-height: 76px; }
 
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); }
@@ -276,6 +276,22 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 .gate-card p { margin: 0; color: var(--muted); }
 .gate-card form { display: flex; flex-direction: column; gap: 10px; }
 .gate-card label { display: flex; flex-direction: column; gap: 4px; }
+/* Portaal DNLS */
+.p-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1080px) { .p-grid { grid-template-columns: 1fr; } }
+.p-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.p-sec { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.p-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.p-top h3, .p-h { margin: 0; font-family: var(--display); font-size: 16px; font-weight: 600; flex: 1; }
+.p-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); margin-top: 8px; }
+.p-row + .p-row { margin-top: 0; }
+.p-row > i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin: 6px 5px; }
+.p-row input[type="checkbox"] { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }
+.p-row span { overflow-wrap: anywhere; white-space: pre-wrap; }
+.p-row small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.p-row.off span { color: var(--muted); }
+.p-sprint span { font-weight: 600; }
+a.btn { color: inherit; text-decoration: none; }
 /* Userflows: vrij bord */
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -394,7 +410,7 @@ const MONTHS_FULL = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Ju
 const TRACKS = { design: "Design", dev: "Ontwikkeling", data: "Data", dnls: "Nodig van DNLS", overig: "Overig" };
 const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
 let PEOPLE = {}; // id -> naam, uit de tabel team
-const VIEWS = { bord: "Bord", agenda: "Agenda", flows: "Userflows" };
+const VIEWS = { bord: "Bord", agenda: "Agenda", flows: "Userflows", portaal: "Portaal DNLS" };
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 
@@ -426,8 +442,8 @@ const copy = v => JSON.parse(JSON.stringify(v));
 
 const CFG = window.SPRINTBORD_CONFIG || {};
 let sb = null, db = null, sample = false;
-const tasks = new Map(), sprintDocs = new Map(), eventDocs = new Map();
-const load = { tasks: "wait", sprints: "wait", events: "wait", flows: "wait" }; // wait | slow | ok | error
+const tasks = new Map(), sprintDocs = new Map(), eventDocs = new Map(), portalItems = new Map(), portalPosts = new Map();
+const load = { tasks: "wait", sprints: "wait", events: "wait", flows: "wait", portal_items: "wait", portal_posts: "wait" }; // wait | slow | ok | error
 
 /* Sprints en momenten komen uit de database; er staat geen planning in de code. */
 let SP = [];
@@ -558,6 +574,12 @@ function renderHead() {
       h("p", { class: "doel" }, "Oranje is een demo of test met DNLS, steeds om 10.00 uur. Lichtoranje is een deadline: de link sturen of feedback binnen.")));
     return;
   }
+  if (ui.view === "portaal") {
+    head.replaceChildren(h("div", { class: "head-main" },
+      h("div", { class: "head-top" }, h("h2", null, "Wat DNLS ziet"), h("a", { class: "btn small", href: "portal.html#voorbeeld", target: "_blank", rel: "noopener" }, "Voorbeeld bekijken")),
+      h("p", { class: "doel" }, "DNLS ziet alleen wat je hier aanvinkt, met de tekst die hier staat. De status van een taak en de datums lopen mee met het bord. Eigenaren, notities, onderdelen en userflows zijn nooit zichtbaar.")));
+    return;
+  }
   const s = spById(ui.sprint), state = sprintState(s);
   const ev = EVENTS.filter(e => pd(e.d) >= pd(s.start) && pd(e.d) <= pd(s.end)).sort((a, b) => pd(a.d) - pd(b.d));
   const up = ev.find(e => pd(e.d) >= today);
@@ -601,7 +623,7 @@ function renderTools() {
 function renderNote() {
   const n = $("note"); const st = load.tasks;
   let msg = "";
-  if (ui.view === "agenda" || ui.view === "flows") msg = "";
+  if (ui.view !== "bord") msg = "";
   else if (st === "slow") msg = "De gegevens zijn nog niet bereikbaar. Wat je ziet kan verouderd zijn; het bord werkt zichzelf bij zodra de verbinding er is.";
   else if (st === "error") msg = "De verbinding met de gegevens is verbroken. Open het bord opnieuw om verder te werken.";
   n.textContent = msg; n.hidden = !msg;
@@ -668,6 +690,73 @@ function renderAgenda() {
   }));
 }
 
+/* Portaal DNLS: het team kiest per sprint, taak en moment of DNLS het ziet, en met welke tekst.
+   De titel wordt bij het aanvinken overgenomen; wijzigt hij later op het bord, dan verandert het portaal niet vanzelf mee. */
+const pItem = (kind, ref) => portalItems.get(kind + ":" + ref);
+function setItem(kind, ref, patch, title) {
+  const id = kind + ":" + ref, next = Object.assign({ kind, ref, shown: false, title, note: "", due: null }, portalItems.get(id), patch);
+  write("p:" + id, () => db.doc("portal_items/" + id).set(next));
+}
+function pRow(kind, ref, title, extra, off) {
+  const it = pItem(kind, ref), on = !!(it && it.shown), id = "p-" + kind + "-" + ref;
+  return h("div", { class: "p-row" + (on && !off ? "" : " off") },
+    h("input", { type: "checkbox", id, checked: on, disabled: off, title: off ? "Zet eerst de sprint aan" : "Zichtbaar voor DNLS", onchange: e => setItem(kind, ref, { shown: e.target.checked }, title) }),
+    h("label", { for: id }, h("span", null, on ? it.title || title : title), extra ? h("small", null, extra) : null,
+      on && it.note ? h("small", null, it.note) : null,
+      on && it.title && it.title !== title ? h("small", null, "Op het bord: " + title) : null),
+    on ? h("button", { type: "button", class: "btn small", "aria-label": "Tekst aanpassen: " + it.title, onclick: () => openPortalEdit(kind, ref, title) }, "Tekst") : null);
+}
+function renderPortal() {
+  if (load.portal_items === "error" || load.portal_posts === "error") return h("div", { class: "empty" }, "Het portaal is nog niet ingericht in de database. Draai supabase/portal.sql; de stappen staan in de README.");
+  if (load.portal_items !== "ok" || load.portal_posts !== "ok" || load.tasks !== "ok") return h("div", { class: "empty" }, "Portaal laden…");
+  const posts = [...portalPosts].map(([id, p]) => Object.assign({ id }, p)).sort((a, b) => str(b.at).localeCompare(str(a.at)));
+  const postList = (kind, title, add) => h("section", { class: "p-sec" },
+    h("div", { class: "p-top" }, h("h3", null, title), h("button", { type: "button", class: "btn small", onclick: () => openPostEdit(kind) }, add)),
+    posts.filter(p => p.kind === kind).map(p => h("div", { class: "p-row" }, h("i"), h("div", null, h("span", null, kind === "link" ? p.title : p.body), h("small", null, kind === "link" ? p.url : fmt(iso(new Date(p.at))))),
+      h("button", { type: "button", class: "btn small", onclick: () => openPostEdit(kind, p.id) }, "Bewerken"))));
+  return h("div", { class: "p-grid" },
+    h("div", { class: "p-col" }, SP.map(s => {
+      const on = !!(pItem("sprint", s.id) || {}).shown, list = sortedTasks(t => t.sprint === s.id);
+      const seen = on ? list.filter(t => (pItem("task", t.id) || {}).shown).length : 0;
+      return fold("p:" + s.id, s.id === currentSprint(), "p-sec", s.label + " · " + (on ? seen + " van " + list.length + " taken zichtbaar" : "niet zichtbaar"),
+        h("div", { class: "p-sprint" }, pRow("sprint", s.id, s.title || s.label, fmt(s.start) + " – " + fmt(s.end))),
+        list.map(t => pRow("task", t.id, str(t.title), STATUS[stOf(t)] + " · " + TRACKS[trOf(t)], !on)));
+    })),
+    h("div", { class: "p-col" }, postList("update", "Berichten aan DNLS", "+ Bericht"),
+      h("section", { class: "p-sec" }, h("div", { class: "p-top" }, h("h3", null, "Momenten")),
+        EVENTS.slice().sort((a, b) => pd(a.d) - pd(b.d)).map(e => pRow("event", e.id, e.t, fmtDay(e.d) + " · " + KINDS[e.k]))),
+      postList("link", "Documenten en links", "+ Link")));
+}
+function pField(label, el) { return h("label", { class: "f" }, h("span", { class: "lbl" }, label), el); }
+function showEdit(title, fields, save, extra) {
+  sdlg.replaceChildren(h("form", { class: "dlg", onsubmit: e => { e.preventDefault(); if (save() !== false) sdlg.close(); } },
+    h("div", { class: "dlg-top" }, h("b", { class: "p-h" }, title), h("button", { type: "button", class: "x-btn", "aria-label": "Sluiten", onclick: () => sdlg.close() }, "×")),
+    ...fields, h("div", { class: "dlg-foot" }, extra || h("button", { type: "button", class: "btn", onclick: () => sdlg.close() }, "Annuleren"), h("button", { type: "submit", class: "btn primary" }, "Opslaan"))));
+  sdlg.showModal();
+}
+function openPortalEdit(kind, ref, boardTitle) {
+  const it = pItem(kind, ref); if (!it) return;
+  const title = h("input", { type: "text", value: it.title || boardTitle, required: true }), note = h("textarea", null), due = h("input", { type: "date", value: it.due || "" });
+  note.value = str(it.note);
+  const forClient = kind === "task" && trOf(tasks.get(ref) || {}) === "dnls";
+  showEdit("Tekst voor DNLS", [pField("Titel", title), pField(kind === "sprint" ? "Wat DNLS na deze sprint heeft" : "Toelichting", note), forClient ? pField("Uiterlijk nodig op", due) : null].filter(Boolean),
+    () => setItem(kind, ref, { title: title.value.trim() || boardTitle, note: note.value.trim(), due: forClient ? due.value || null : it.due || null }, boardTitle));
+}
+function openPostEdit(kind, id) {
+  const p = id ? portalPosts.get(id) : { title: "", body: "", url: "" }; if (!p) return;
+  const title = h("input", { type: "text", value: str(p.title) }), url = h("input", { type: "url", value: str(p.url), placeholder: "https://" }), body = h("textarea", null);
+  body.value = str(p.body); (kind === "link" ? title : body).required = true; if (kind === "link") url.required = true;
+  const ref = db.collection("portal_posts").doc(id);
+  const del = id ? h("button", { type: "button", class: "btn danger", onclick: () => {
+    if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Zeker weten? Klik nog een keer"; return; }
+    sdlg.close(); write("p:" + id, () => ref.delete()); } }, "Verwijderen") : null;
+  showEdit(kind === "link" ? "Document of link" : "Bericht aan DNLS", kind === "link" ? [pField("Naam", title), pField("Adres", url), pField("Toelichting", body)] : [pField("Bericht", body)],
+    () => {
+      if (kind === "link" && !/^https:\/\//.test(url.value.trim())) { toast("Het adres moet met https:// beginnen."); return false; }
+      write("p:" + ref.id, () => ref.set({ kind, title: title.value.trim(), body: body.value.trim(), url: url.value.trim(), at: p.at || new Date().toISOString() }));
+    }, del);
+}
+
 function render() {
   document.querySelector(".content").classList.toggle("vol", ui.view === "flows");
   if (ui.view === "flows") {
@@ -685,7 +774,7 @@ function render() {
   }
   if (!ui.sprint || !spById(ui.sprint)) ui.sprint = currentSprint();
   renderTabs(); renderStrip(); renderHead(); renderTools(); renderNote();
-  $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : renderBoard());
+  $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : ui.view === "portaal" ? renderPortal() : renderBoard());
 }
 
 /* Userflows als vrij bord. De beginversie komt uit flows.json (met eventuele wijzigingen uit de eerdere lijstweergave).
@@ -1590,7 +1679,9 @@ function subscribe(name, map, after) {
 const FIELDS = {
   tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", order: "sort_order" },
   sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar" },
-  events: { d: "day", k: "kind", t: "title", s: "detail" }
+  events: { d: "day", k: "kind", t: "title", s: "detail" },
+  portal_items: { kind: "kind", ref: "ref", shown: "shown", title: "title", note: "note", due: "due" },
+  portal_posts: { kind: "kind", title: "title", body: "body", url: "url", at: "created_at" }
 };
 function makeStore(client, room) {
   const cache = {}, timers = {};
@@ -1683,6 +1774,8 @@ async function start(code) {
   subscribe("sprints", sprintDocs, rebuildSprints);
   subscribe("events", eventDocs, rebuildEvents);
   subscribe("tasks", tasks, splitFlows);
+  subscribe("portal_items", portalItems);
+  subscribe("portal_posts", portalPosts);
   loadFlowBase();
   startCanvas(await roomOf(code));
   sample = !!CFG.assistant; $("fab").hidden = !sample;

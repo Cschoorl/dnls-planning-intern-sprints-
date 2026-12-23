@@ -8,7 +8,7 @@ De pagina is één statisch bestand (`index.html`) op GitHub Pages. Alle gegeven
 
 ## Toegang
 
-Er zijn geen accounts. Iedereen vult één keer per apparaat dezelfde teamcode in; daarna onthoudt de browser hem. Zonder de juiste code geeft de database niets terug en neemt hij niets aan.
+Voor het team zijn er geen accounts (DNLS heeft een eigen inlog op het portaal, zie Klantportaal). Iedereen vult één keer per apparaat dezelfde teamcode in; daarna onthoudt de browser hem. Zonder de juiste code geeft de database niets terug en neemt hij niets aan.
 
 - **Delen:** stuur een collega de link met `#code=<teamcode>` erachter. De code wordt dan vanzelf ingevuld en verdwijnt uit de adresbalk. Deel zo'n link alleen met het team: wie de code heeft, kan alles lezen en wijzigen.
 - **Code wijzigen** (bijvoorbeeld als hij is uitgelekt): draai dit in Supabase > SQL Editor. Iedereen moet daarna de nieuwe code invullen.
@@ -27,6 +27,8 @@ Er zijn geen accounts. Iedereen vult één keer per apparaat dezelfde teamcode i
 |---|---|---|
 | Pagina | `index.html` | Bord, agenda, userflows, taakvenster en chat. Geen build-stap. |
 | Koppeling | `config.js` | Supabase-URL en de publieke sleutel. |
+| Klantportaal | `portal.html` | Pagina voor DNLS, met een eigen inlog per persoon. Bevat zelf geen gegevens. |
+| Database portaal | `supabase/portal.sql` | Tabellen `portal_members`, `portal_items`, `portal_posts` en de functie waarmee DNLS leest. |
 | Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `access` en de toegangsregels. |
 | Assistent | `supabase/functions/planner/` | Edge Function die Claude aanroept. De API-sleutel staat alleen daar. |
 | Startgegevens | `private/` | Niet in git. Staat lokaal bij Caesar, samen met de teamcode. |
@@ -72,6 +74,27 @@ Het tabblad Userflows is een vrij bord, met een eigen bord voor gebruikers, webs
 - **Meer blokken kiezen:** sleep een kader, of klik met Shift. Ook kopiëren, plakken, dupliceren, verwijderen en ongedaan maken werken met de bekende toetsen.
 
 De beginversie staat in `flows.json`. Alles wat iemand aanpast, staat als eigen rij in de tabel `tasks` met `sprint = '_canvas'` en gaat voor op `flows.json`. Die rijen verschijnen niet tussen de taken. Er is geen extra tabel nodig.
+
+## Klantportaal
+
+Op `portal.html` ziet DNLS de stand van zaken: de lopende sprint, wat we van DNLS nodig hebben, de afspraken, berichten en links. DNLS kan alleen lezen.
+
+**Wat zichtbaar is.** Niets, tot het team het aanvinkt op het tabblad "Portaal DNLS". Titel en toelichting voor DNLS staan los van het bord: wijzigt een titel op het bord, dan verandert het portaal niet mee. Status en datums lopen wel mee. Eigenaren, notities, onderdelen en userflows zijn nooit zichtbaar. "Voorbeeld bekijken" toont precies wat DNLS ziet.
+
+**Afscherming.** Accounts van DNLS hebben geen rechten op de tabellen. Ze lezen alleen via de functie `portal_overview()`, die in de database bepaalt wat eruit komt. Geef DNLS dus nooit de teamcode.
+
+**Eenmalig inrichten**, voordat deze versie online gaat:
+
+1. Draai `supabase/portal.sql` in Supabase > SQL Editor.
+2. Zet onder Authentication "Allow new users to sign up" uit. Een vreemd account ziet ook zonder deze stap niets.
+
+**Iemand toegang geven:**
+
+1. Authentication > Users > Add user > Create new user, met een lang wachtwoord en "Auto Confirm User" aan.
+2. Draai het voorbeeld onderaan `supabase/portal.sql` met het e-mailadres en de naam.
+3. Geef de link en het wachtwoord persoonlijk door. Het wachtwoord is in het portaal te wijzigen.
+
+Wachtwoord vergeten? Stel in Supabase een nieuw wachtwoord in. Dat gaat niet per mail, omdat de standaardmail van Supabase alleen naar teamleden van het project verstuurt. Toegang intrekken: verwijder de gebruiker onder Authentication > Users.
 
 ## Lokaal draaien
 
