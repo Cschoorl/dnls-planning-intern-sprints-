@@ -276,7 +276,32 @@ $("pw-form").addEventListener("submit", async e => {
 window.addEventListener("hashchange", () => location.reload());
 
 (async () => {
-  if (DEMO) return render(DEMO);
+  if (DEMO) {
+    /* Voorbeeld: een toegangscode in plaats van een echte inlog. Dit is alleen een mockup; de code staat in de broncode. */
+    const CODE = "dnls-voorbeeld";
+    const askCode = () => {
+      $("gate").hidden = false; $("page").hidden = true;
+      $("msg").textContent = "Vul de toegangscode in die je van ons hebt gekregen.";
+      $("login").hidden = true; $("gate-out").hidden = true;
+      let f = document.getElementById("demo-code");
+      if (!f) {
+        f = h("form", { id: "demo-code", style: "display:flex;flex-direction:column;gap:14px" },
+          h("label", { style: "display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600" }, "Toegangscode", h("input", { id: "demo-in", type: "password", autocomplete: "off", required: true })),
+          h("p", { class: "err", id: "demo-err", role: "alert", hidden: true }, "Die code klopt niet."),
+          h("button", { class: "btn", type: "submit" }, "Openen"));
+        f.addEventListener("submit", e => {
+          e.preventDefault();
+          if ($("demo-in").value.trim() === CODE) { f.hidden = true; $("demo-err").hidden = true; try { sessionStorage.setItem("demo-ok", "1"); } catch (x) {} render(DEMO); }
+          else $("demo-err").hidden = false;
+        });
+        document.querySelector("#gate .panel").append(f);
+      }
+      f.hidden = false; $("demo-in").value = ""; $("demo-err").hidden = true;
+    };
+    let ok = false; try { ok = sessionStorage.getItem("demo-ok") === "1"; } catch (x) {}
+    if (ok) render(DEMO); else askCode();
+    return;
+  }
   if (!CFG.supabaseUrl || !window.supabase) return screen("Het portaal is nu niet bereikbaar. Probeer het later opnieuw.");
   if (PREVIEW) {
     let code = ""; try { code = localStorage.getItem("dnls.code") || ""; } catch (e) {}
