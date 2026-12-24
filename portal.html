@@ -178,7 +178,10 @@ details.fold > summary:hover { color: var(--ink); }
 .sp.locked .sp-name, .sp.locked .sp-title { color: var(--muted); }
 .lock svg { display: block; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.uitleg { border-top: 1px solid var(--line); padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; }
+.uitleg { border-top: 1px solid var(--line); padding: 14px 20px; }
+.uitleg details.fold > summary { font-size: 14px; font-weight: 600; color: var(--ink); background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; min-height: 40px; }
+.uitleg details.fold > summary:hover { border-color: var(--muted); }
+.uitleg details.fold > p { margin: 14px 0 4px; }
 .head .uitleg p { white-space: pre-line; overflow-wrap: anywhere; max-width: 76ch; line-height: 1.55; }
 .card { cursor: default; }
 .card:hover { border-color: var(--line); }
@@ -365,7 +368,7 @@ function renderHead() {
         h("b", null, fmt(s.start) + " – " + fmt(s.end)), h("small", null, left)),
       h("div", { class: "stat" }, h("span", { class: "lbl" }, "Eerstvolgende moment"),
         h("b", null, up ? fmtDay(up.d) : "Geen"), h("small", null, up ? up.t : ev.length ? "Alle momenten van deze sprint zijn geweest" : "Geen momenten in deze sprint"))),
-    s.uitleg ? h("div", { class: "uitleg" }, h("span", { class: "lbl" }, "Wat gebeurt er in deze sprint"), h("p", null, s.uitleg)) : null,
+    s.uitleg ? h("div", { class: "uitleg" }, fold("uitleg", false, "", "Wat valt er onder deze sprint?", h("p", null, s.uitleg))) : null,
     /* Terugblik na de sprint: wat er gebouwd is en waar het team feedback op wil. */
     s.gebouwd || s.feedback ? h("div", { class: "recap" },
       s.gebouwd ? h("div", null, h("span", { class: "lbl" }, "Dit hebben we gebouwd"), h("p", null, s.gebouwd)) : null,
