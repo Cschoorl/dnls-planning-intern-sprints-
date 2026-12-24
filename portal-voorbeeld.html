@@ -6,142 +6,278 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Klantportaal (voorbeeld)</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=Open+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=Open+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
+/* Dezelfde opmaak als het sprintbord (index.html), zodat de klant ziet wat het team ziet. */
+html { color-scheme: light; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
 :root {
-  color-scheme: light;
-  --bg: #ffffff; --tint: #ecf5f8; --line: #cfdde2; --ink: #101010; --muted: #4d5557;
-  --accent: #ff713e; --accent-soft: #ffe6dc; --accent-text: #b8431a; --ok: #23804a; --danger: #b3312b;
+  --bg: #f7fafb; --surface: #ffffff; --sunk: #ecf5f8; --line: #cfdde2;
+  --ink: #101010; --muted: #4d5557; --accent: #ff713e; --accent-ink: #101010; --accent-soft: #ffe6dc; --accent-text: #b8431a;
+  --design: #7a4fc4; --design-soft: #ece4fa;
+  --dev: #1f6fc2; --dev-soft: #dfecfa;
+  --data: #a2680a; --data-soft: #f7ebd2;
+  --dnls: #b83a5e; --dnls-soft: #fae1e8;
+  --overig: #5d6b67; --overig-soft: #e4e9e7;
+  --ok: #23804a; --warn: #a2680a; --danger: #b3312b;
+  --p0: #7a4fc4; --p1: #2f6fcf; --p2: #1f8a5f; --on-person: #ffffff;
+  --shadow-lg: 0 8px 28px rgba(20,32,29,.14);
   --display: "Rubik", "Open Sans", system-ui, sans-serif;
   --body: "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161a1b; --surface: #20282b; --sunk: #1b2123; --line: #3a464a;
+  --ink: #f1f4f5; --muted: #b3bfc3; --accent: #ff713e; --accent-ink: #101010; --accent-soft: #4a2a1d; --accent-text: #ff9a75;
+  --design: #b99af0; --design-soft: #2b2145;
+  --dev: #7fb6f2; --dev-soft: #172c45;
+  --data: #e3b055; --data-soft: #3a2c10;
+  --dnls: #f08aa8; --dnls-soft: #421a27;
+  --overig: #97a6a1; --overig-soft: #26302d;
+  --ok: #5fcc8c; --warn: #e3b055; --danger: #f0827c;
+  --p0: #b99af0; --p1: #74a8f5; --p2: #5ccb9b; --on-person: #10201c;
+  --shadow-lg: 0 8px 28px rgba(0,0,0,.55);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161a1b; --surface: #20282b; --sunk: #1b2123; --line: #3a464a;
+  --ink: #f1f4f5; --muted: #b3bfc3; --accent: #ff713e; --accent-ink: #101010; --accent-soft: #4a2a1d; --accent-text: #ff9a75;
+  --design: #b99af0; --design-soft: #2b2145;
+  --dev: #7fb6f2; --dev-soft: #172c45;
+  --data: #e3b055; --data-soft: #3a2c10;
+  --dnls: #f08aa8; --dnls-soft: #421a27;
+  --overig: #97a6a1; --overig-soft: #26302d;
+  --ok: #5fcc8c; --warn: #e3b055; --danger: #f0827c;
+  --p0: #b99af0; --p1: #74a8f5; --p2: #5ccb9b; --on-person: #10201c;
+  --shadow-lg: 0 8px 28px rgba(0,0,0,.55);
+  color-scheme: dark }
+
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
-button, input { font: inherit; color: inherit; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button, summary { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 4px; }
-h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
-h2 { font-size: 22px; line-height: 1.25; }
-p, li { overflow-wrap: anywhere; }
-.wrap { width: min(1040px, 100%); margin: 0 auto; padding: 0 24px; }
-.muted { color: var(--muted); }
-.link { border: 0; background: none; padding: 4px 0; font-size: 14px; color: var(--muted); }
-.link:hover { color: var(--ink); text-decoration: underline; }
-.btn { border: 0; border-radius: 8px; background: var(--accent); color: var(--ink); font-weight: 600; padding: 11px 18px; }
-.btn:hover { background: #ff8558; }
-.btn:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100dvh; }
+.side { background: var(--surface); border-right: 1px solid var(--line); padding: 20px 12px 16px; display: flex; flex-direction: column; gap: 22px; position: sticky; top: 0; height: 100dvh; overflow-y: auto; }
+.brand { font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: -.01em; margin: 0; padding: 0 10px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font-weight: 500; color: var(--muted); }
+.nav button:hover { background: var(--sunk); color: var(--ink); }
+.nav button[aria-pressed="true"] { background: var(--sunk); color: var(--ink); font-weight: 600; }
+.side-sec { display: flex; flex-direction: column; gap: 8px; }
+.side-sec > .lbl { padding: 0 10px; }
+.strip { display: flex; flex-direction: column; gap: 2px; }
+.sp { text-align: left; border: 0; background: none; border-radius: 10px; padding: 9px 10px 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; align-items: center; min-width: 0; }
+.sp:hover { background: var(--sunk); }
+.sp[aria-pressed="true"] { background: var(--accent-soft); }
+.sp-name { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+.sp.past .sp-name { color: var(--muted); }
+.nowdot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.cnt { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sp-title, .sp-dates { grid-column: 1 / -1; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-title { color: var(--ink); }
+.sp.past .sp-title { color: var(--muted); }
+.sp-dates { font-variant-numeric: tabular-nums; }
+.sp .bar { grid-column: 1 / -1; margin-top: 6px; }
+.sp[aria-pressed="true"] .bar { background: var(--surface); }
+.side-out { margin-top: auto; align-self: flex-start; padding: 0 10px; }
+.content { padding: 24px 28px 96px; display: flex; flex-direction: column; gap: 16px; min-width: 0; width: 100%; max-width: 1320px; }
 
-/* Inloggen */
-.gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--tint); }
-.panel { width: min(400px, 100%); background: var(--bg); border-radius: 16px; padding: 32px 28px; display: flex; flex-direction: column; gap: 18px; }
-.panel h1 { font-size: 26px; }
-form { display: flex; flex-direction: column; gap: 14px; }
-label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; }
-input { border: 1px solid #8a9a9f; border-radius: 8px; padding: 10px 12px; width: 100%; background: var(--bg); font-weight: 400; font-size: 16px; }
-.err { color: var(--danger); font-size: 14px; }
+.bar { display: block; height: 3px; background: var(--sunk); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.link { border: 0; background: none; padding: 0; color: var(--accent-text); font-weight: 500; font-size: 13px; }
+.link:hover { text-decoration: underline; }
+.state { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; color: var(--muted); background: var(--sunk); }
+.state.now { background: var(--accent); color: var(--accent-ink); }
 
-/* Kop: waar staan we nu */
-.preview { background: var(--ink); color: #fff; font-size: 14px; padding: 9px 0; }
-.hero { background: var(--tint); padding: 20px 0 40px; }
-.top { display: flex; align-items: center; gap: 20px; margin-bottom: 44px; }
-.top b { font-family: var(--display); font-weight: 600; font-size: 18px; margin-right: auto; }
-.hero h1 { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.12; max-width: 20ch; }
-.hero .lead { margin-top: 14px; font-size: 18px; max-width: 60ch; }
-.hero .when { margin-top: 10px; color: var(--muted); }
+.head { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; }
+.head-main { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.head-top { display: flex; align-items: center; gap: 10px; }
+.head-top .btn { margin-left: auto; }
+.head h2 { font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+.head p { margin: 0; max-width: 76ch; }
+.doel { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.stat { padding: 14px 20px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat b { font-family: var(--display); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.stat .bar { height: 5px; margin-top: 6px; }
+.head-more { border-top: 1px solid var(--line); padding: 12px 20px; }
+@media (max-width: 760px) { .stats { grid-template-columns: 1fr; } .stat + .stat { border-left: 0; border-top: 1px solid var(--line); } }
 
-/* Tijdlijn: elke sprint even breed als hij duurt */
-.line { list-style: none; margin: 38px 0 0; padding: 0; display: flex; gap: 4px; }
-.line li { flex: var(--days) 1 0; min-width: 0; }
-.track { display: block; height: 10px; background: #fff; border-radius: 3px; overflow: hidden; }
-.track i { display: block; height: 100%; background: var(--accent); }
-.line li.past .track i { background: var(--ink); }
-.line .n { display: block; margin-top: 9px; font-size: 14px; font-weight: 600; line-height: 1.3; }
-.line .d { display: block; font-size: 13px; color: var(--muted); }
-.line li.next .n { font-weight: 400; }
-
-main.wrap { padding-top: 48px; padding-bottom: 80px; }
-main { display: flex; flex-direction: column; gap: 56px; }
-.two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-.sec { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.rows { list-style: none; margin: 0; padding: 0; }
-.rows > li { padding: 14px 0; border-top: 1px solid var(--line); }
-.rows > li:last-child { border-bottom: 1px solid var(--line); }
-.rows b { font-weight: 600; }
-.rows p { color: var(--muted); font-size: 15px; }
-.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: start; }
-.ask p { grid-column: 1 / -1; }
-.due { font-size: 14px; white-space: nowrap; background: var(--accent-soft); color: #7d2c0f; border-radius: 6px; padding: 2px 8px; }
-.due.late { background: var(--danger); color: #fff; }
-.day { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 12px; }
-.day time { font-weight: 600; font-variant-numeric: tabular-nums; }
-.day.meet time { color: var(--accent-text); }
-.empty { color: var(--muted); }
-.post { white-space: pre-wrap; max-width: 68ch; }
-.post + .muted { font-size: 14px; }
-
-textarea { border: 1px solid #8a9a9f; border-radius: 8px; padding: 10px 12px; width: 100%; font: inherit; font-size: 16px; resize: vertical; background: var(--bg); }
-.q { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
-.q:last-child { border-bottom: 1px solid var(--line); }
-.q > b { font-weight: 600; }
-.answers { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--tint); display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-.answers p { margin: 2px 0 0; color: var(--muted); white-space: pre-wrap; }
-.reply { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; }
-.reply-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.reply-foot p { margin: 0; font-size: 14px; }
-details { border-top: 1px solid var(--line); }
-details:last-of-type { border-bottom: 1px solid var(--line); }
-summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; gap: 4px 16px; align-items: center; padding: 16px 0; }
-summary::-webkit-details-marker { display: none; }
-summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translate(-2px, -2px); }
-details[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
-summary h3 { font-size: 17px; }
-summary .muted { font-size: 14px; }
-.in { padding: 0 0 22px; display: flex; flex-direction: column; gap: 14px; }
-.in > p { max-width: 68ch; }
-.work { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.work li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
-.st { font-size: 14px; color: var(--muted); padding-top: 1px; }
-.st.doing { color: var(--accent-text); font-weight: 600; }
-.st.done { color: var(--ok); font-weight: 600; }
-.work p { color: var(--muted); font-size: 15px; }
-.docs a { color: var(--ink); font-weight: 600; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-
-
-@media (max-width: 760px) {
-  .wrap { padding: 0 18px; }
-  .top { margin-bottom: 30px; gap: 14px; flex-wrap: wrap; }
-  .two { grid-template-columns: 1fr; gap: 44px; }
-  .line { flex-direction: column; gap: 12px; }
-  .line li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-  .line .n { margin: 0; }
-  .track { height: 8px; }
-  main.wrap { padding-top: 36px; }
-  main { gap: 44px; }
+details.fold > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); border-radius: 6px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); margin: 0 3px 0 1px; }
+details.fold[open] > summary::before { transform: rotate(45deg); margin-bottom: 3px; }
+details.fold > summary:hover { color: var(--ink); }
+.more { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px 32px; padding: 12px 0 4px; }
+.more > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.more .when { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+@media (max-width: 700px) { .more { grid-template-columns: 1fr; } }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-weight: 500; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.push { margin-left: auto; }
+.btn.small { padding: 4px 10px; font-size: 12px; }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .5; cursor: default; }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 1080px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .board { grid-template-columns: 1fr; } }
+.col { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; min-width: 0; }
+.col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); margin: 0; font-size: 13px; font-weight: 600; }
+.col-head b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.col-head .n { font-size: 12px; font-weight: 500; color: var(--muted); background: var(--sunk); border-radius: 99px; padding: 1px 8px; font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.doing { background: var(--dev); } .dot.review { background: var(--warn); } .dot.done { background: var(--ok); }
+.col-body { padding: 12px 10px; display: flex; flex-direction: column; gap: 16px; }
+.grp { display: flex; flex-direction: column; gap: 6px; }
+.grp-h { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0 3px; }
+.grp-h i { width: 8px; height: 8px; border-radius: 2px; background: var(--overig); }
+.grp-h i.design { background: var(--design); } .grp-h i.dev { background: var(--dev); } .grp-h i.data { background: var(--data); } .grp-h i.dnls { background: var(--dnls); }
+.grp-h .n { margin-left: auto; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px 7px; display: flex; flex-direction: column; gap: 6px; min-width: 0; cursor: pointer; }
+.card:hover { border-color: var(--muted); }
+.card.done .t { color: var(--muted); }
+.t { border: 0; background: none; padding: 0; text-align: left; font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); min-height: 26px; }
+.tr { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
+.tr.design { color: var(--design); background: var(--design-soft); }
+.tr.dev { color: var(--dev); background: var(--dev-soft); }
+.tr.data { color: var(--data); background: var(--data-soft); }
+.tr.dnls { color: var(--dnls); background: var(--dnls-soft); }
+.tr.overig { color: var(--overig); background: var(--overig-soft); }
+.subs-n { font-size: 11px; font-variant-numeric: tabular-nums; }
+.showmore { border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 500; padding: 5px; border-radius: 7px; }
+.showmore:hover { color: var(--ink); background: var(--sunk); }
+.empty { color: var(--muted); padding: 22px 8px; text-align: center; font-size: 13px; }
+.col .empty { padding: 6px; font-size: 12px; }
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); gap: 12px; padding: 14px 12px; }
+  .nav { flex-direction: row; }
+  .strip { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+  .sp { min-width: 178px; }
+  .side-out { margin-top: 0; }
+  .content { padding: 16px 16px 96px; }
 }
+.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+.month { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
+details.month > summary { display: flex; color: var(--ink); align-items: baseline; min-width: 0; }
+.m-name { min-width: 0; }
+.m-name { font-family: var(--display); font-size: 17px; font-weight: 600; }
+.month > summary .sub { margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--muted); }
+.days { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 11px; align-items: center; padding: 6px; border-radius: 12px; }
+.day.past { opacity: .5; }
+.day.demo { background: var(--accent-soft); }
+.day.upnext { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tile { width: 44px; height: 46px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; background: var(--sunk); color: var(--muted); }
+.tile small { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.tile b { font-family: var(--display); font-size: 17px; font-weight: 600; }
+.day.sprint .tile b { color: var(--ink); }
+.day.link .tile, .day.feedback .tile { background: var(--accent-soft); color: var(--accent-text); }
+.day.demo .tile { background: var(--accent); color: var(--accent-ink); }
+.day .x { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.day .k { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.day.demo .k, .day.link .k, .day.feedback .k { color: var(--accent-text); }
+.day .ttl { font-weight: 500; overflow-wrap: anywhere; }
+.day.demo .ttl { font-weight: 700; }
+.day .x small { color: var(--muted); font-size: 12px; }
+.day.demo .x small { color: var(--ink); opacity: .75; }
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+.gate-card { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.gate-card h1 { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 0; }
+.gate-card p { margin: 0; color: var(--muted); }
+.gate-card form { display: flex; flex-direction: column; gap: 10px; }
+.gate-card label { display: flex; flex-direction: column; gap: 4px; }
+
+/* Alleen in het portaal */
+.card { cursor: default; }
+.card:hover { border-color: var(--line); }
+.t { cursor: default; }
+.nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nav .cnt { background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 0 7px; font-weight: 600; }
+.note { background: var(--sunk); border-radius: 9px; padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 32px; padding: 16px 20px; border-top: 1px solid var(--line); background: var(--accent-soft); }
+.recap > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; align-items: flex-start; }
+.recap .lbl { color: var(--accent-text); }
+.recap p { white-space: pre-line; overflow-wrap: anywhere; }
+.recap:last-child { border-radius: 0 0 13px 13px; }
+@media (max-width: 700px) { .recap { grid-template-columns: 1fr; } }
+.panels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.panels > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (max-width: 900px) { .panels { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel h3 { font-family: var(--display); font-weight: 600; font-size: 17px; margin: 0; }
+.panel p { margin: 0; overflow-wrap: anywhere; }
+.panel .muted, .muted { color: var(--muted); font-size: 13px; }
+.q { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); align-items: flex-start; }
+.q > b { font-weight: 600; }
+.q textarea, .q .reply-foot, .panel textarea { align-self: stretch; }
+.due { font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--accent-soft); color: var(--accent-text); border-radius: 6px; padding: 2px 8px; }
+.answers { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 3px solid var(--sunk); display: flex; flex-direction: column; gap: 6px; align-self: stretch; }
+.answers p { color: var(--muted); white-space: pre-wrap; }
+.post { white-space: pre-wrap; }
+.reply-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.docs a { color: var(--ink); font-weight: 600; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; resize: vertical; min-height: 76px; }
+input[type="password"] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; }
+.err { color: var(--danger); font-size: 13px; }
+.gate-card .hint { font-size: 13px; }
 </style>
 </head>
 <body>
 <div class="gate" id="gate">
-  <div class="panel">
+  <div class="gate-card">
     <h1>Klantportaal (voorbeeld)</h1>
-    <p id="msg" class="muted" role="status">Even laden…</p>
+    <p id="msg" role="status">Even laden…</p>
     <form id="login" hidden>
-      <label>Toegangscode<input type="password" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+      <label for="code"><span class="lbl">Toegangscode</span><input type="password" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
       <p class="err" id="err" role="alert" hidden></p>
-      <button class="btn" id="go">Openen</button>
-      <p class="muted" style="font-size:14px">Je hebt van ons een persoonlijke link gekregen. Open die, of vul hier de code uit die link in. Code kwijt? Laat het ons weten.</p>
+      <button type="submit" class="btn primary" id="go">Openen</button>
+      <p class="hint">Je hebt van ons een persoonlijke link gekregen. Open die, of vul hier de code uit die link in. Code kwijt? Laat het ons weten.</p>
     </form>
   </div>
 </div>
-<div id="page" hidden></div>
-<script>window.PORTAL_DEMO={"code": "dnls-voorbeeld", "name": "Voorbeeldklant", "sprints": [{"id": "s1", "label": "Sprint 1", "start": "2027-01-04", "end": "2027-01-17", "title": "Voorbeeld: eerste fase", "note": "Aan het eind van deze sprint kiezen jullie een richting."}, {"id": "s2", "label": "Sprint 2", "start": "2027-01-18", "end": "2027-01-31", "title": "Voorbeeld: tweede fase", "note": ""}, {"id": "s3", "label": "Sprint 3", "start": "2027-02-01", "end": "2027-02-14", "title": "Voorbeeld: derde fase", "note": ""}], "tasks": [{"sprint": "s1", "title": "Voorbeeldonderdeel A", "status": "done", "note": "", "due": null, "for_client": false}, {"sprint": "s1", "title": "Voorbeeldonderdeel B", "status": "doing", "note": "Toelichting bij onderdeel B.", "due": null, "for_client": false}, {"sprint": "s1", "title": "Voorbeeldonderdeel C", "status": "todo", "note": "", "due": null, "for_client": false}, {"sprint": "s2", "title": "Voorbeeldonderdeel D", "status": "todo", "note": "", "due": null, "for_client": false}, {"sprint": "s1", "title": "Keuze voor voorbeeldrichting A of B", "status": "todo", "note": "We laten er twee zien.", "due": "2027-01-15", "for_client": true}, {"sprint": "s1", "title": "Aanlevering van voorbeeldmateriaal", "status": "todo", "note": "Een kleine selectie is genoeg.", "due": "2027-01-22", "for_client": true}], "events": [{"day": "2027-01-12", "kind": "demo", "title": "Demo 1: twee voorbeeldrichtingen", "note": ""}, {"day": "2027-01-15", "kind": "feedback", "title": "Feedback op de voorbeeldrichtingen", "note": ""}, {"day": "2027-01-26", "kind": "demo", "title": "Demo 2: voorbeeld van de volgende sprint", "note": ""}], "vragen": [{"id": "v1", "title": "Keuze voor voorbeeldrichting A of B", "body": "Welke richting spreekt het meest aan? Een korte reactie is genoeg.", "due": "2027-01-15", "created_at": "2026-12-23T12:00:00Z", "answers": []}], "posts": [{"kind": "update", "title": "", "url": "", "created_at": "2026-12-23T12:00:00Z", "body": "Dit is een voorbeeldbericht. Zo ziet een update aan de klant eruit."}]};</script>
+<div class="shell" id="app" hidden>
+  <aside class="side">
+    <h1 class="brand">Klantportaal</h1>
+    <nav class="nav" id="tabs" aria-label="Weergave"></nav>
+    <div class="side-sec">
+      <span class="lbl">Sprints</span>
+      <div class="strip" id="strip"></div>
+    </div>
+    <button type="button" class="link side-out" id="logout" title="Toegangscode op dit apparaat vergeten" hidden>Uitloggen</button>
+  </aside>
+  <div class="content">
+    <div class="note" id="banner" hidden></div>
+    <section class="head" id="head"></section>
+    <main id="main"></main>
+  </div>
+</div>
+<script>window.PORTAL_DEMO={"code": "dnls-voorbeeld", "name": "Voorbeeldklant", "sprints": [{"id": "s1", "label": "Sprint 1", "title": "Voorbeeld: eerste fase", "start": "2027-01-04", "end": "2027-01-17", "doel": "Aan het eind van deze sprint kiezen jullie een richting.", "klaar": "Jullie hebben een richting gekozen en we weten wat er in de volgende sprint komt.", "gebouwd": "Voorbeeld: twee ontwerprichtingen voor de homepage, en een eerste versie op de testomgeving.", "feedback": "Voorbeeld: welke richting past het best bij jullie? En mist er iets in het zoekscherm?"}, {"id": "s2", "label": "Sprint 2", "title": "Voorbeeld: tweede fase", "start": "2027-01-18", "end": "2027-01-31", "doel": "", "klaar": "", "gebouwd": "", "feedback": ""}, {"id": "s3", "label": "Sprint 3", "title": "Voorbeeld: derde fase", "start": "2027-02-01", "end": "2027-02-14", "doel": "", "klaar": "", "gebouwd": "", "feedback": ""}], "tasks": [{"sprint": "s1", "title": "Twee ontwerprichtingen uitwerken", "track": "design", "status": "done", "subs": 3, "subs_done": 3}, {"sprint": "s1", "title": "Testomgeving inrichten", "track": "dev", "status": "done", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Structuur van de gegevens bepalen", "track": "data", "status": "review", "subs": 4, "subs_done": 3}, {"sprint": "s1", "title": "Homepage bouwen", "track": "dev", "status": "doing", "subs": 5, "subs_done": 2}, {"sprint": "s1", "title": "Zoekscherm ontwerpen", "track": "design", "status": "doing", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Logo en huisstijl aanleveren", "track": "dnls", "status": "todo", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Teksten voor de homepage", "track": "overig", "status": "todo", "subs": 2, "subs_done": 0}, {"sprint": "s2", "title": "Zoeken met filters bouwen", "track": "dev", "status": "todo", "subs": 4, "subs_done": 0}, {"sprint": "s2", "title": "Detailpagina ontwerpen", "track": "design", "status": "todo", "subs": 0, "subs_done": 0}, {"sprint": "s2", "title": "Gegevens overzetten naar de testomgeving", "track": "data", "status": "todo", "subs": 3, "subs_done": 0}], "events": [{"day": "2027-01-12", "kind": "demo", "title": "Demo 1: twee voorbeeldrichtingen", "detail": ""}, {"day": "2027-01-15", "kind": "feedback", "title": "Feedback op de voorbeeldrichtingen", "detail": ""}, {"day": "2027-01-26", "kind": "demo", "title": "Demo 2: voorbeeld van de volgende sprint", "detail": ""}], "vragen": [{"id": "v1", "title": "Keuze voor voorbeeldrichting A of B", "body": "Welke richting spreekt het meest aan? Een korte reactie is genoeg.", "due": "2027-01-15", "created_at": "2026-12-23T12:00:00Z", "answers": []}], "posts": [{"kind": "update", "title": "", "url": "", "created_at": "2026-12-23T12:00:00Z", "body": "Dit is een voorbeeldbericht. Zo ziet een update aan de klant eruit."}]};</script>
 <script>
-/* Klantportaal. Deze pagina bevat geen gegevens en geen regels over wat zichtbaar is: dat bepaalt de database
-   (portal_overview in supabase/portal.sql). De klant opent het portaal met een persoonlijke toegangscode, meestal via
-   een link met #code=… erachter. Met #voorbeeld ziet het team hetzelfde beeld, met de teamcode van het sprintbord. */
+/* Klantportaal: het sprintbord zoals het team het ziet, alleen om te lezen. Deze pagina bevat geen gegevens en geen regels
+   over wat zichtbaar is: dat bepaalt de database (portal_overview in supabase/portal.sql). Namen, notities en interne taken
+   komen daar niet uit. De klant opent het portaal met een persoonlijke toegangscode, meestal via een link met #code=… erachter.
+   Met #voorbeeld ziet het team hetzelfde beeld, met de teamcode van het sprintbord. */
 const CFG = window.SPRINTBORD_CONFIG || {}, DEMO = window.PORTAL_DEMO, PREVIEW = location.hash === "#voorbeeld";
+const KINDS = { link: "Wij sturen de link", demo: "Demo of test samen", feedback: "Jullie feedback uiterlijk", sprint: "Sprint" };
+const MONTHS_FULL = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Juli", "Augustus", "September", "Oktober", "November", "December"];
+const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+const TRACKS = { design: "Design", dev: "Ontwikkeling", data: "Data", dnls: "Nodig van DNLS", overig: "Overig" };
+const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
+const STATE = { now: "Loopt nu", past: "Afgerond", next: "Gepland" };
+const VIEWS = { bord: "Bord", agenda: "Agenda", contact: "Berichten en feedback" };
+const KEY = "dnls.portaal.code";
+
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -150,128 +286,210 @@ function h(tag, attrs, ...kids) {
     if (v == null || v === false) continue;
     if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? "" : v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }
-const pd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-const MND = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
-const DAG = ["zo", "ma", "di", "wo", "do", "vr", "za"];
-const kort = d => d.getDate() + " " + MND[d.getMonth()].slice(0, 3).replace("maa", "mrt"), lang = d => d.getDate() + " " + MND[d.getMonth()];
-const days = (a, b) => Math.round((b - a) / 864e5);
-const STATUS = { todo: "Gepland", doing: "Bezig", done: "Klaar" };
-const KEY = "dnls.portaal.code";
+const pd = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d); };
+const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(pd(s));
+const fmt = s => { const d = pd(s); return d.getDate() + " " + MONTHS[d.getMonth()]; };
+const fmtDay = s => { const d = pd(s); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; };
+const fmtStamp = s => { const d = new Date(s); return isNaN(d) ? "" : d.getDate() + " " + MONTHS[d.getMonth()]; };
+const today = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+const str = v => typeof v === "string" ? v : "";
+const list = v => Array.isArray(v) ? v : [];
+
 let sb = null, shown = "", flash = null;
-const openState = {};
+let SP = [], TASKS = [], EVENTS = [], POSTS = [], VRAGEN = [];
+const ui = { view: "bord", sprint: null, fold: {} };
 
 function screen(text, form) {
-  shown = ""; $("page").hidden = true; $("gate").hidden = false;
+  shown = ""; $("app").hidden = true; $("gate").hidden = false;
   $("msg").textContent = text; $("login").hidden = !form;
 }
-
-function render(data) {
-  const n = new Date(), today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-  const sprints = data.sprints.map(s => ({ ...s, a: pd(s.start), b: pd(s.end) }));
-  const state = s => today > s.b ? "past" : today >= s.a ? "now" : "next";
-  const name = s => s.label + (s.title ? ": " + s.title : "");
-  const inline = s => name(s).replace(/^[A-Z]/, c => c.toLowerCase());
-  const now = sprints.find(s => state(s) === "now"), next = sprints.find(s => state(s) === "next");
-  const focus = now || next;
-  const work = data.tasks.filter(t => !t.for_client), asks = data.tasks.filter(t => t.for_client);
-  const openAsks = asks.filter(t => t.status !== "done").sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
-  const coming = data.events.filter(e => pd(e.day) >= today);
-  const vragen = data.vragen || [];
-  const updates = data.posts.filter(p => p.kind === "update" && p.body), docs = data.posts.filter(p => p.kind === "link" && /^https:\/\//.test(p.url));
-  const count = s => { const l = work.filter(t => t.sprint === s.id); return l.length ? l.filter(t => t.status === "done").length + " van " + l.length + " klaar" : ""; };
-
-  const head = !sprints.length ? h("h1", null, "De planning komt hier te staan")
-    : now ? h("h1", null, "We werken aan " + inline(now)) : next ? h("h1", null, "We beginnen op " + lang(next.a) + " met " + inline(next)) : h("h1", null, "Alle sprints zijn afgerond");
-  const left = now ? days(today, now.b) : 0;
-
-  const hero = h("header", { class: "hero" }, h("div", { class: "wrap" },
-    h("div", { class: "top" }, h("b", null, "Klantportaal (voorbeeld)"),
-      PREVIEW || DEMO ? null : h("button", { type: "button", class: "link", onclick: logout }, "Uitloggen")),
-    head,
-    focus && focus.note ? h("p", { class: "lead" }, focus.note) : null,
-    now ? h("p", { class: "when" }, "Loopt t/m " + lang(now.b) + (left === 0 ? ", vandaag is de laatste dag." : ", nog " + left + (left === 1 ? " dag." : " dagen."))) : null,
-    sprints.length ? h("ol", { class: "line", "aria-label": "Planning" }, sprints.map(s => {
-      const len = days(s.a, s.b) + 1, st = state(s), pct = st === "past" ? 100 : st === "now" ? Math.round((days(s.a, today) + 1) / len * 100) : 0;
-      return h("li", { class: st, style: "--days:" + len, "aria-current": st === "now" ? "step" : null },
-        h("span", { class: "track", "aria-hidden": "true" }, h("i", { style: "width:" + pct + "%" })), h("span", { class: "n" }, s.label), h("span", { class: "d" }, "t/m " + kort(s.b)));
-    })) : null));
-
-  const askSec = h("section", { class: "sec" }, h("h2", null, "Dit hebben we van jullie nodig"),
-    openAsks.length ? h("ul", { class: "rows" }, openAsks.map(t => h("li", { class: "ask" }, h("b", null, t.title),
-      t.due ? h("span", { class: "due" + (pd(t.due) < today ? " late" : "") }, "uiterlijk " + lang(pd(t.due))) : null, t.note ? h("p", null, t.note) : null)))
-      : h("p", { class: "empty" }, "Op dit moment niets."));
-  const daySec = h("section", { class: "sec" }, h("h2", null, "Afspraken en deadlines"),
-    coming.length ? h("ul", { class: "rows" }, coming.slice(0, 5).map(e => { const d = pd(e.day);
-      return h("li", { class: "day" + (e.kind === "demo" ? " meet" : "") }, h("time", { datetime: e.day }, DAG[d.getDay()] + " " + kort(d)), h("div", null, h("b", null, e.title), e.note ? h("p", null, e.note) : null)); }))
-      : h("p", { class: "empty" }, "Er staat nog niets gepland."));
-
-  const post = p => [h("p", { class: "post" }, p.body), h("p", { class: "muted" }, lang(new Date(p.created_at)))];
-  const news = updates.length ? h("section", { class: "sec" }, h("h2", null, "Laatste bericht"), post(updates[0]),
-    updates.length > 1 ? fold("older", false, [h("h3", null, "Eerdere berichten"), h("span", { class: "muted" }, updates.length - 1)], updates.slice(1).map(p => h("div", null, post(p)))) : null) : null;
-
-  const rank = { doing: 0, todo: 1, done: 2 };
-  const plan = sprints.length ? h("section", { class: "sec" }, h("h2", null, "Wat we per sprint doen"), h("div", null, sprints.map(s => {
-    const list = work.filter(t => t.sprint === s.id).sort((a, b) => rank[a.status] - rank[b.status]);
-    return fold("s:" + s.id, s === focus, [h("h3", null, name(s)), h("span", { class: "muted" }, count(s) || kort(s.a) + " t/m " + kort(s.b))],
-      s.note && s !== focus ? h("p", null, s.note) : null,
-      list.length ? h("ul", { class: "work" }, list.map(t => h("li", null, h("span", { class: "st " + t.status }, STATUS[t.status]), h("div", null, t.title, t.note ? h("p", null, t.note) : null))))
-        : h("p", { class: "empty" }, "De onderdelen van deze sprint volgen nog."));
-  }))) : null;
-  const doc = docs.length ? h("section", { class: "sec docs" }, h("h2", null, "Documenten en links"),
-    h("ul", { class: "rows" }, docs.map(p => h("li", null, h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer" }, p.title || p.url), p.body ? h("p", null, p.body) : null)))) : null;
-
-  /* Vragen van het team en feedback van DNLS. Het portaal stuurt alleen; het team leest de feedback in het beheer. */
-  const sendFb = async (ref, text, btn, note) => {
-    const body = text.value.trim(); if (!body) { note.textContent = "Schrijf eerst iets."; return; }
-    if (DEMO || !sb) { note.textContent = "Voorbeeld: in de echte versie gaat dit naar het team."; return; }
-    btn.disabled = true; note.textContent = "Versturen…";
-    const { error } = await sb.rpc("portal_feedback_send", { p_ref: ref, p_body: body });
-    btn.disabled = false;
-    if (error) { note.textContent = "Versturen lukt nu niet. Probeer het later opnieuw."; return; }
-    text.value = ""; flash = { ref, text: "Verstuurd. Dank je wel, het team leest het." };
-    shown = ""; loadPage();
-  };
-  const vraagSec = vragen.length ? h("section", { class: "sec" }, h("h2", null, "Vragen aan jullie"),
-    vragen.map(v => {
-      const text = h("textarea", { rows: 3, "aria-label": "Jullie reactie op: " + v.title, placeholder: "Jullie reactie" });
-      const note = h("p", { class: "muted", role: "status" }, flash && flash.ref === v.id ? flash.text : "");
-      const btn = h("button", { class: "btn", type: "button" }, "Versturen");
-      btn.addEventListener("click", () => sendFb(v.id, text, btn, note));
-      return h("div", { class: "q" }, h("b", null, v.title),
-        v.due ? h("span", { class: "due" }, "uiterlijk " + lang(pd(v.due))) : null,
-        v.body ? h("p", null, v.body) : null,
-        (v.answers || []).length ? h("ul", { class: "answers" }, v.answers.map(a => h("li", null, h("b", null, a.mine ? "Jij" : a.name || "Jullie"), " · " + kort(new Date(a.created_at)), h("p", null, a.body)))) : null,
-        h("label", { class: "reply" }, h("span", { class: "lbl" }, "Reactie"), text),
-        h("div", { class: "reply-foot" }, btn, note));
-    })) : null;
-  const gText = h("textarea", { rows: 4, "aria-label": "Algemene feedback", placeholder: "Wat wil je kwijt aan het team?" });
-  const gNote = h("p", { class: "muted", role: "status" }, flash && flash.ref === "" ? flash.text : "");
-  const gBtn = h("button", { class: "btn", type: "button" }, "Feedback versturen");
-  gBtn.addEventListener("click", () => sendFb("", gText, gBtn, gNote));
-  const fbSec = h("section", { class: "sec", id: "feedback" }, h("h2", null, "Feedback"),
-    h("p", { class: "muted" }, "Iets opvallends, een vraag of een wens? Laat het hier achter. Het team leest het en reageert."),
-    h("label", { class: "reply" }, h("span", { class: "lbl" }, "Feedback"), gText),
-    h("div", { class: "reply-foot" }, gBtn, gNote));
-  flash = null;
-
-  $("page").replaceChildren(...[
-    PREVIEW || DEMO ? h("div", { class: "preview" }, h("div", { class: "wrap" }, DEMO ? "Voorbeeld met neutrale teksten. Niet gekoppeld aan een database." : "Voorbeeld voor het team: precies dit ziet de klant na het openen.")) : null,
-    hero, h("main", { class: "wrap" }, h("div", { class: "two" }, askSec, daySec), vraagSec, news, plan, doc, fbSec)].filter(Boolean));
-  $("gate").hidden = true; $("page").hidden = false;
-}
-function fold(key, open, summary, ...kids) {
-  const d = h("details", null, h("summary", null, summary), h("div", { class: "in" }, ...kids));
-  d.open = key in openState ? openState[key] : open;
-  d.addEventListener("toggle", () => { openState[key] = d.open; });
+function fold(key, defOpen, cls, summary, ...kids) {
+  const d = h("details", { class: "fold " + (cls || "") }, h("summary", null, summary), ...kids);
+  d.open = key in ui.fold ? ui.fold[key] : defOpen;
+  d.addEventListener("toggle", () => { ui.fold[key] = d.open; });
   return d;
+}
+const sprintState = s => today > pd(s.end) ? "past" : today >= pd(s.start) ? "now" : "next";
+const spById = id => SP.find(s => s.id === id);
+const stOf = t => STATUS[t.status] ? t.status : "todo";
+const trOf = t => TRACKS[t.track] ? t.track : "overig";
+const tasksOf = id => TASKS.filter(t => t.sprint === id);
+function go(view, sprint) { ui.view = view; if (sprint) ui.sprint = sprint; render(); }
+
+/* De gegevens uit de database in dezelfde vorm als het bord ze gebruikt. Onbekende of kapotte rijen vallen af. */
+function take(data) {
+  SP = list(data.sprints).filter(s => s && isDate(s.start) && isDate(s.end)).map(s => ({ id: String(s.id), label: str(s.label) || String(s.id), title: str(s.title),
+    start: s.start, end: s.end, doel: str(s.doel), klaar: str(s.klaar), gebouwd: str(s.gebouwd).trim(), feedback: str(s.feedback).trim() }))
+    .sort((a, b) => pd(a.start) - pd(b.start));
+  TASKS = list(data.tasks).filter(t => t && spById(String(t.sprint))).map(t => ({ sprint: String(t.sprint), title: str(t.title), track: t.track, status: t.status,
+    subs: Number(t.subs) || 0, subsDone: Number(t.subs_done) || 0 }));
+  EVENTS = list(data.events).filter(e => e && isDate(e.day)).map(e => ({ d: e.day, k: KINDS[e.kind] && e.kind !== "sprint" ? e.kind : "link", t: str(e.title), s: str(e.detail) }));
+  POSTS = list(data.posts); VRAGEN = list(data.vragen);
+  if (!ui.sprint || !spById(ui.sprint)) { const cur = SP.find(s => today <= pd(s.end)) || SP[SP.length - 1]; ui.sprint = cur ? cur.id : null; }
+}
+
+function renderTabs() {
+  $("tabs").replaceChildren(...Object.keys(VIEWS).map(v => h("button", { type: "button", "aria-pressed": String(ui.view === v), onclick: () => go(v) },
+    VIEWS[v], v === "contact" && VRAGEN.length ? h("span", { class: "cnt", title: "Vragen aan jullie" }, VRAGEN.length) : null)));
+}
+function renderStrip() {
+  $("strip").replaceChildren(...SP.map(s => {
+    const all = tasksOf(s.id), done = all.filter(t => stOf(t) === "done").length, state = sprintState(s);
+    return h("button", { type: "button", class: "sp " + state, "aria-pressed": String(ui.view === "bord" && ui.sprint === s.id),
+      title: s.label + (s.title ? ": " + s.title : "") + " · " + STATE[state], onclick: () => go("bord", s.id) },
+      h("span", { class: "sp-name" }, state === "now" ? h("i", { class: "nowdot" }) : null, s.label),
+      h("span", { class: "cnt" }, done + "/" + all.length),
+      h("span", { class: "sp-title" }, s.title),
+      h("span", { class: "sp-dates" }, fmt(s.start) + " – " + fmt(s.end)),
+      h("span", { class: "bar" }, h("i", { style: "width:" + (all.length ? Math.round(done / all.length * 100) : 0) + "%" })));
+  }));
+}
+function renderHead() {
+  const head = $("head"), s = spById(ui.sprint);
+  head.hidden = false;
+  if (ui.view === "agenda") return head.replaceChildren(h("div", { class: "head-main" }, h("h2", null, "Agenda"),
+    h("p", { class: "doel" }, "Oranje is een demo of test samen met ons. Lichtoranje is een deadline: wij sturen een link, of we hebben jullie feedback nodig.")));
+  if (ui.view === "contact") return head.replaceChildren(h("div", { class: "head-main" }, h("h2", null, "Berichten en feedback"),
+    h("p", { class: "doel" }, "Vragen van ons aan jullie, het laatste nieuws en ruimte voor jullie feedback.")));
+  if (!s) { head.hidden = true; return; }
+  const state = sprintState(s);
+  const ev = EVENTS.filter(e => pd(e.d) >= pd(s.start) && pd(e.d) <= pd(s.end)).sort((a, b) => pd(a.d) - pd(b.d));
+  const up = ev.find(e => pd(e.d) >= today);
+  const days = Math.round((pd(s.end) - today) / 864e5);
+  const left = today < pd(s.start) ? "Begint " + fmtDay(s.start) : days < 0 ? "Afgelopen" : days === 0 ? "Laatste dag" : "Nog " + days + (days === 1 ? " dag" : " dagen");
+  const all = tasksOf(s.id), done = all.filter(t => stOf(t) === "done").length;
+  const pct = all.length ? Math.round(done / all.length * 100) : 0;
+  head.replaceChildren(...[
+    h("div", { class: "head-main" },
+      h("div", { class: "head-top" }, h("span", { class: "lbl" }, s.label), h("span", { class: "state " + state }, STATE[state])),
+      h("h2", null, s.title || s.label),
+      s.doel ? h("p", { class: "doel" }, s.doel) : null),
+    h("div", { class: "stats" },
+      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Voortgang"),
+        h("b", null, all.length ? done + " van " + all.length + " klaar" : "Nog geen taken"),
+        h("span", { class: "bar" }, h("i", { style: "width:" + pct + "%" }))),
+      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Looptijd"),
+        h("b", null, fmt(s.start) + " – " + fmt(s.end)), h("small", null, left)),
+      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Eerstvolgende moment"),
+        h("b", null, up ? fmtDay(up.d) : "Geen"), h("small", null, up ? up.t : ev.length ? "Alle momenten van deze sprint zijn geweest" : "Geen momenten in deze sprint"))),
+    /* Terugblik na de sprint: wat er gebouwd is en waar het team feedback op wil. */
+    s.gebouwd || s.feedback ? h("div", { class: "recap" },
+      s.gebouwd ? h("div", null, h("span", { class: "lbl" }, "Dit hebben we gebouwd"), h("p", null, s.gebouwd)) : null,
+      s.feedback ? h("div", null, h("span", { class: "lbl" }, "Hier willen we feedback op"), h("p", null, s.feedback),
+        h("button", { type: "button", class: "link", onclick: () => go("contact") }, "Feedback geven")) : null) : null,
+    h("div", { class: "head-more" }, fold("head", false, "", "Klaar als en alle momenten", h("div", { class: "more" },
+      h("div", null, h("span", { class: "lbl" }, "Klaar als"), h("p", null, s.klaar || "Nog niet ingevuld.")),
+      h("div", null, h("span", { class: "lbl" }, "Momenten"),
+        ev.length ? ev.map(e => h("div", null, h("span", { class: "when" }, fmtDay(e.d)), " ", e.k === "demo" ? h("b", null, e.t) : e.t))
+          : h("div", null, "Geen momenten in deze periode.")))))].filter(Boolean));
+}
+
+/* Bord: per status een kolom, daarbinnen de taken gegroepeerd per spoor. Alleen lezen: geen namen, niets aan te klikken. */
+function renderBoard() {
+  if (!SP.length) return h("div", { class: "empty" }, "De planning komt hier te staan.");
+  const all = tasksOf(ui.sprint);
+  if (!all.length) return h("div", { class: "empty" }, "Voor deze sprint staan er nog geen taken klaar.");
+  return h("div", { class: "board" }, Object.keys(STATUS).map(st => {
+    const items = all.filter(t => stOf(t) === st);
+    const limit = 4, key = "col:" + st, capped = st === "done" && items.length > limit, openAll = !!ui.fold[key];
+    const shownItems = capped && !openAll ? items.slice(0, limit) : items;
+    const card = t => h("div", { class: "card" + (st === "done" ? " done" : "") },
+      h("div", { class: "t" }, h("span", { class: "clamp", title: t.title }, t.title || "Naamloze taak")),
+      t.subs ? h("div", { class: "meta" }, h("span", { class: "subs-n", title: "Onderdelen klaar" }, t.subsDone + "/" + t.subs + " onderdelen")) : null);
+    const groups = Object.keys(TRACKS).map(tr => [tr, shownItems.filter(t => trOf(t) === tr)]).filter(g => g[1].length);
+    return h("section", { class: "col", "aria-label": STATUS[st] },
+      h("h3", { class: "col-head" }, h("b", null, h("i", { class: "dot " + st }), STATUS[st]), h("span", { class: "n" }, items.length)),
+      h("div", { class: "col-body" },
+        items.length ? groups.map(([tr, g]) => h("div", { class: "grp" },
+          h("div", { class: "grp-h" }, h("i", { class: tr }), TRACKS[tr], h("span", { class: "n" }, g.length)), g.map(card)))
+          : h("div", { class: "empty" }, "Geen taken"),
+        capped ? h("button", { type: "button", class: "showmore", onclick: () => { ui.fold[key] = !openAll; render(); } },
+          openAll ? "Minder tonen" : "Toon nog " + (items.length - limit)) : null));
+  }));
+}
+function renderAgenda() {
+  const rows = EVENTS.map(e => Object.assign({}, e)).concat(SP.map(s => ({ d: s.start, k: "sprint", t: "Start " + s.label.toLowerCase() + (s.title ? ": " + s.title : ""), first: true })));
+  if (!rows.length) return h("div", { class: "empty" }, "Er staat nog niets gepland.");
+  rows.sort((a, b) => pd(a.d) - pd(b.d) || (a.first ? -1 : 1));
+  const next = rows.find(r => pd(r.d) >= today && r.k !== "sprint");
+  const groups = new Map();
+  for (const r of rows) {
+    const d = pd(r.d), key = d.getFullYear() + "-" + d.getMonth();
+    if (!groups.has(key)) groups.set(key, { name: MONTHS_FULL[d.getMonth()] + " " + d.getFullYear(), rows: [] });
+    groups.get(key).rows.push(r);
+  }
+  return h("div", { class: "months" }, [...groups].map(([key, g]) => {
+    const allPast = g.rows.every(r => pd(r.d) < today), demos = g.rows.filter(r => r.k === "demo").length;
+    return fold("m:" + key, !allPast, "month",
+      [h("span", { class: "m-name" }, g.name), h("span", { class: "sub" }, demos ? demos + (demos === 1 ? " demo" : " demo's") : "")],
+      h("div", { class: "days" }, g.rows.map(r => {
+        const d = pd(r.d);
+        return h("div", { class: "day " + r.k + (d < today ? " past" : "") + (r === next ? " upnext" : "") },
+          h("span", { class: "tile" }, h("small", null, DAYS[d.getDay()]), h("b", null, d.getDate())),
+          h("span", { class: "x" }, h("span", { class: "k" }, (r === next ? "Eerstvolgende · " : "") + KINDS[r.k]),
+            h("span", { class: "ttl" }, r.t), r.s ? h("small", null, r.s) : null));
+      })));
+  }));
+}
+
+/* Vragen van het team, berichten, links en feedback van de klant. Het team leest de feedback in het beheer. */
+async function sendFb(ref, text, btn, note) {
+  const body = text.value.trim(); if (!body) { note.textContent = "Schrijf eerst iets."; return; }
+  if (DEMO || PREVIEW || !sb) { note.textContent = "Voorbeeld: in het echte portaal gaat dit naar het team."; return; }
+  btn.disabled = true; note.textContent = "Versturen…";
+  const { error } = await sb.rpc("portal_feedback_send", { p_ref: ref, p_body: body });
+  btn.disabled = false;
+  if (error) { note.textContent = "Versturen lukt nu niet. Probeer het later opnieuw."; return; }
+  text.value = ""; flash = { ref, text: "Verstuurd. Dank je wel, het team leest het." };
+  shown = ""; loadPage();
+}
+function renderContact() {
+  const updates = POSTS.filter(p => p && p.kind === "update" && p.body), docs = POSTS.filter(p => p && p.kind === "link" && /^https:\/\//.test(p.url));
+  const post = p => [h("p", { class: "post" }, p.body), h("p", { class: "muted" }, fmtStamp(p.created_at))];
+  const vragen = VRAGEN.length ? h("div", { class: "panel" }, h("h3", null, "Vragen aan jullie"), VRAGEN.map(v => {
+    const text = h("textarea", { rows: 3, "aria-label": "Jullie reactie op: " + str(v.title), placeholder: "Jullie reactie" });
+    const note = h("span", { class: "muted", role: "status" }, flash && flash.ref === v.id ? flash.text : "");
+    const btn = h("button", { class: "btn primary", type: "button" }, "Versturen");
+    btn.addEventListener("click", () => sendFb(v.id, text, btn, note));
+    return h("div", { class: "q" }, h("b", null, str(v.title)),
+      isDate(v.due) ? h("span", { class: "due" }, "uiterlijk " + fmtDay(v.due)) : null,
+      v.body ? h("p", null, v.body) : null,
+      list(v.answers).length ? h("ul", { class: "answers" }, v.answers.map(a => h("li", null, h("b", null, a.mine ? "Jij" : a.name || "DNLS"), " · " + fmtStamp(a.created_at), h("p", null, a.body)))) : null,
+      text, h("div", { class: "reply-foot" }, btn, note));
+  })) : null;
+  const gText = h("textarea", { rows: 4, "aria-label": "Feedback", placeholder: "Wat wil je kwijt aan het team?" });
+  const gNote = h("span", { class: "muted", role: "status" }, flash && flash.ref === "" ? flash.text : "");
+  const gBtn = h("button", { class: "btn primary", type: "button" }, "Feedback versturen");
+  gBtn.addEventListener("click", () => sendFb("", gText, gBtn, gNote));
+  const fb = h("div", { class: "panel", id: "feedback" }, h("h3", null, "Feedback"),
+    h("p", { class: "muted" }, "Iets opvallends, een vraag of een wens? Laat het hier achter. Het team leest het en reageert."),
+    gText, h("div", { class: "reply-foot" }, gBtn, gNote));
+  const news = h("div", { class: "panel" }, h("h3", null, "Laatste bericht"),
+    updates.length ? [post(updates[0]), updates.length > 1 ? fold("older", false, "", "Eerdere berichten (" + (updates.length - 1) + ")", updates.slice(1).map(p => h("div", { class: "q" }, post(p)))) : null]
+      : h("p", { class: "muted" }, "Er is nog geen bericht."));
+  const doc = docs.length ? h("div", { class: "panel" }, h("h3", null, "Documenten en links"),
+    h("ul", { class: "docs" }, docs.map(p => h("li", null, h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer" }, p.title || p.url), p.body ? h("p", { class: "muted" }, p.body) : null)))) : null;
+  flash = null;
+  return h("div", { class: "panels" }, h("div", null, vragen, fb), h("div", null, news, doc));
+}
+
+function render() {
+  renderTabs(); renderStrip(); renderHead();
+  $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : ui.view === "contact" ? renderContact() : renderBoard());
+  const b = $("banner"); b.hidden = !(PREVIEW || DEMO);
+  b.textContent = DEMO ? "Voorbeeld met verzonnen teksten. Niet gekoppeld aan het sprintbord." : "Voorbeeld voor het team: precies dit ziet DNLS na het openen.";
+  $("logout").hidden = !!(PREVIEW || DEMO);
+  $("gate").hidden = true; $("app").hidden = false;
 }
 
 const client = headers => window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { headers } });
 const forget = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+/* Iemand die net een reactie typt, raakt zijn tekst niet kwijt doordat de pagina zichzelf ververst. */
+const typing = () => { const a = document.activeElement; return !!(a && a.tagName === "TEXTAREA" && a.value.trim()); };
 
 /* Geeft "ok", "denied" (geen of een ongeldige code) of "error" (database niet bereikbaar) terug. */
 async function loadPage() {
@@ -286,7 +504,7 @@ async function loadPage() {
     return "denied";
   }
   const key = JSON.stringify(data);
-  if (key !== shown) { shown = key; render(data); }
+  if (key !== shown && !(shown && typing())) { shown = key; take(data); render(); }
   return "ok";
 }
 function enter(code) {
@@ -294,8 +512,12 @@ function enter(code) {
   sb = client({ "x-portal-code": code });
   return loadPage();
 }
-function logout() { forget(); location.reload(); }
-
+function refuse(result) {
+  $("login").hidden = false;
+  $("err").textContent = result === "denied" ? "Die code klopt niet. Controleer de link die je van ons hebt gekregen." : "Openen lukt nu niet. Probeer het later opnieuw.";
+  $("err").hidden = false;
+}
+$("logout").addEventListener("click", () => { forget(); location.reload(); });
 $("login").addEventListener("submit", async e => {
   e.preventDefault();
   const code = $("code").value.trim(); if (!code) return;
@@ -303,25 +525,21 @@ $("login").addEventListener("submit", async e => {
   if (DEMO) {
     if (code !== DEMO.code) return refuse("denied");
     try { sessionStorage.setItem("demo-ok", "1"); } catch (x) {}
-    return render(DEMO);
+    take(DEMO); return render();
   }
   $("go").disabled = true;
   const result = await enter(code);
   $("go").disabled = false;
   if (result !== "ok") refuse(result);
 });
-function refuse(result) {
-  $("login").hidden = false;
-  $("err").textContent = result === "denied" ? "Die code klopt niet. Controleer de link die je van ons hebt gekregen." : "Openen lukt nu niet. Probeer het later opnieuw.";
-  $("err").hidden = false;
-}
 window.addEventListener("hashchange", () => location.reload());
 
 (async () => {
   if (DEMO) {
     /* Voorbeeldpagina: de stap met de toegangscode is nagebootst. De code staat in de broncode en beschermt niets. */
     let ok = !DEMO.code; try { ok = ok || sessionStorage.getItem("demo-ok") === "1"; } catch (e) {}
-    return ok ? render(DEMO) : screen("Vul de toegangscode in die je van ons hebt gekregen.", true);
+    if (ok) { take(DEMO); return render(); }
+    return screen("Vul de toegangscode in die je van ons hebt gekregen.", true);
   }
   if (!CFG.supabaseUrl || !window.supabase) return screen("Het portaal is nu niet bereikbaar. Probeer het later opnieuw.");
   if (PREVIEW) {
@@ -336,7 +554,9 @@ window.addEventListener("hashchange", () => location.reload());
     if (!code) { try { code = localStorage.getItem(KEY) || ""; } catch (e) {} }
     if (code) { if (await enter(code) === "denied") refuse("denied"); } else screen("Vul de toegangscode in die je van ons hebt gekregen.", true);
   }
+  /* Het bord verandert terwijl de klant kijkt: ververs bij terugkomen op het tabblad en elke twee minuten. */
   document.addEventListener("visibilitychange", () => { if (!document.hidden && shown) loadPage(); });
+  setInterval(() => { if (!document.hidden && shown) loadPage(); }, 120000);
 })();
 </script>
 </body>

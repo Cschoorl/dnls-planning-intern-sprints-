@@ -21,14 +21,11 @@ textarea { resize: vertical; min-height: 64px; }
 .top .x { margin-left:auto; }
 .btn { border:0; border-radius:8px; background:var(--accent); padding:8px 14px; font-weight:600; }
 .btn.ghost { background:none; border:1px solid var(--line); }
+a.btn { display:inline-block; color:inherit; text-decoration:none; margin-top:6px; }
 .btn.danger { background:none; color:var(--danger); border:1px solid var(--line); }
 .btn:disabled { opacity:.5; }
 .grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
 @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-.row { display:grid; grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
-.row.sub { padding-left: 22px; grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr); }
-.row.off .t { color: var(--muted); }
-.t small { display:block; color:var(--muted); font-size:12px; }
 .lbl { font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:3px; }
 .field { display:flex; flex-direction:column; gap:3px; margin-bottom:10px; }
 .msg { color:var(--muted); font-size:13px; min-height:18px; }
@@ -50,12 +47,14 @@ textarea { resize: vertical; min-height: 64px; }
 <body>
 <div class="wrap" id="app" hidden>
   <div class="top"><h1>Beheer klantportaal</h1><button class="btn ghost x" id="out" type="button">Afsluiten</button></div>
-  <p class="msg">Alles wat hier staat, is voor het team. DNLS ziet alleen wat je hier aanvinkt, en hun feedback komt hier binnen. Wijzigingen zijn direct zichtbaar in het portaal.</p>
+  <p class="msg">Alles wat hier staat, is voor het team. Hier geef je DNLS toegang, zet je berichten en vragen klaar en lees je hun feedback.</p>
 
   <div class="card">
-    <h2>Zichtbaar voor DNLS</h2>
-    <p class="msg">Vink een sprint aan om hem te tonen. Een taak is alleen zichtbaar als zijn sprint ook aan staat. Status en datums komen uit het bord; de titel en toelichting hieronder zijn de tekst voor DNLS.</p>
-    <div id="vis"></div>
+    <h2>Wat DNLS ziet</h2>
+    <p class="msg">DNLS ziet het sprintbord zoals wij het zien: alle sprints, taken, voortgang en de agenda. Ze kunnen niets aanpassen en zien geen namen, notities, tekst van onderdelen of userflows.</p>
+    <p class="msg"><b>Een taak verbergen:</b> open de taak op het bord en vink "Intern" aan.<br><b>Terugblik na een sprint:</b> klik op het bord op "Sprint bewerken" en vul in wat er gebouwd is en waar je feedback op wilt.</p>
+    <p class="msg" id="vis"></p>
+    <a class="btn ghost" id="see" href="portal.html#voorbeeld" target="_blank" rel="noopener">Bekijk wat DNLS ziet</a>
   </div>
 
   <div class="card">
@@ -118,8 +117,7 @@ const CFG = window.SPRINTBORD_CONFIG || {};
 let sb = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
-let S = { sprints: [], tasks: [], events: [], items: new Map(), posts: [], fb: [], codes: [] };
+let S = { sprints: [], tasks: [], posts: [], fb: [], codes: [] };
 
 function client(code) {
   return window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
@@ -132,6 +130,7 @@ async function open(code) {
   const { data, error } = await sb.rpc("has_access");
   if (error || data !== true) return false;
   try { sessionStorage.setItem("portal-beheer-code", code); } catch (e) {}
+  $("see").addEventListener("click", () => { try { localStorage.setItem("dnls.code", code); } catch (e) {} }); // het voorbeeld leest de teamcode van het bord
   $("gate").classList.add("hidden"); $("app").hidden = false;
   await load();
   return true;
@@ -144,63 +143,22 @@ $("gate-form").addEventListener("submit", async e => {
 $("out").addEventListener("click", () => { try { sessionStorage.removeItem("portal-beheer-code"); } catch (e) {} location.reload(); });
 
 async function load() {
-  const [sp, ta, ev, it, po, fb, co] = await Promise.all([
-    sb.from("sprints").select("*").order("start_date"),
-    sb.from("tasks").select("*").neq("sprint", "_canvas").order("sort_order"),
-    sb.from("events").select("*").order("day"),
-    sb.from("portal_items").select("*"),
+  const [sp, ta, po, fb, co] = await Promise.all([
+    sb.from("sprints").select("id"),
+    sb.from("tasks").select("title, sprint, intern").neq("sprint", "_canvas").order("sort_order"),
     sb.from("portal_posts").select("*").order("created_at", { ascending: false }),
     sb.from("portal_feedback").select("*").order("created_at", { ascending: false }),
     sb.from("portal_codes").select("id, name, created_at").order("created_at")
   ]);
-  const err = [sp, ta, ev, it, po, fb, co].find(x => x.error);
+  const err = [sp, ta, po, fb, co].find(x => x.error);
   if (err) { $("vis").textContent = "Laden lukt niet: " + err.error.message; return; }
-  S = { sprints: sp.data, tasks: ta.data, events: ev.data, items: new Map(it.data.map(r => [r.id, r])), posts: po.data, fb: fb.data, codes: co.data };
+  S = { sprints: sp.data, tasks: ta.data, posts: po.data, fb: fb.data, codes: co.data };
   renderVis(); renderPosts(); renderFb(); renderCodes();
 }
 
-async function saveItem(kind, ref, title, patch) {
-  const id = kind + ":" + ref, cur = S.items.get(id) || { kind, ref, shown: false, title, note: "", due: null };
-  const row = Object.assign({}, cur, { title: title || cur.title }, patch, { id });
-  const { error } = await sb.from("portal_items").upsert(row);
-  if (error) { alert("Opslaan lukt niet: " + error.message); return; }
-  S.items.set(id, row);
-  renderVis();
-}
 function renderVis() {
-  const rows = [];
-  for (const s of S.sprints) {
-    const si = S.items.get("sprint:" + s.id) || {};
-    rows.push(`<div class="row ${si.shown ? "" : "off"}">
-      <input type="checkbox" ${si.shown ? "checked" : ""} data-kind="sprint" data-ref="${esc(s.id)}" data-title="${esc(s.title || s.label)}" aria-label="Sprint zichtbaar">
-      <div class="t"><b>${esc(s.label)}</b> ${esc(s.title)}<small>${esc(s.start_date)} t/m ${esc(s.end_date)}</small></div>
-      <input type="text" value="${esc(si.note || "")}" placeholder="Toelichting voor DNLS" data-note="sprint:${esc(s.id)}" aria-label="Toelichting sprint">
-    </div>`);
-    for (const t of S.tasks.filter(t => t.sprint === s.id)) {
-      const ti = S.items.get("task:" + t.id) || {};
-      rows.push(`<div class="row sub ${ti.shown ? "" : "off"}">
-        <input type="checkbox" ${ti.shown ? "checked" : ""} data-kind="task" data-ref="${esc(t.id)}" data-title="${esc(t.title)}" aria-label="Taak zichtbaar">
-        <div class="t">${esc(ti.title || t.title)}<small>${esc(STATUS[t.status] || t.status)} · ${esc(t.track)}</small></div>
-        <input type="text" value="${esc(ti.note || "")}" placeholder="Toelichting voor DNLS" data-note="task:${esc(t.id)}" aria-label="Toelichting taak">
-      </div>`);
-    }
-  }
-  for (const e of S.events) {
-    const ei = S.items.get("event:" + e.id) || {};
-    rows.push(`<div class="row ${ei.shown ? "" : "off"}">
-      <input type="checkbox" ${ei.shown ? "checked" : ""} data-kind="event" data-ref="${esc(e.id)}" data-title="${esc(e.title)}" aria-label="Moment zichtbaar">
-      <div class="t">${esc(e.title)}<small>${esc(e.day)} · ${esc(e.kind)}</small></div>
-      <input type="text" value="${esc(ei.note || "")}" placeholder="Toelichting voor DNLS" data-note="event:${esc(e.id)}" aria-label="Toelichting moment">
-    </div>`);
-  }
-  $("vis").innerHTML = rows.join("") || '<p class="msg">Nog geen sprints op het bord.</p>';
-  $("vis").querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", () =>
-    saveItem(cb.dataset.kind, cb.dataset.ref, cb.dataset.title, { shown: cb.checked })));
-  $("vis").querySelectorAll("input[data-note]").forEach(inp => inp.addEventListener("change", () => {
-    const [kind, ref] = inp.dataset.note.split(":");
-    const cur = S.items.get(inp.dataset.note);
-    saveItem(kind, ref, cur ? cur.title : "", { note: inp.value.trim() });
-  }));
+  const ids = S.sprints.map(x => x.id), on = S.tasks.filter(t => ids.includes(t.sprint)), hid = on.filter(t => t.intern);
+  $("vis").textContent = "Nu zichtbaar: " + (on.length - hid.length) + " taken in " + ids.length + " sprints. " + (hid.length ? "Intern: " + hid.map(t => t.title).join("; ") + "." : "Er staan geen taken op intern.");
 }
 
 function renderPosts() {

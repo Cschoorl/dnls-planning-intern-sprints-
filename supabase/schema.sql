@@ -52,8 +52,13 @@ create table if not exists public.sprints (
   end_date   date not null,
   doel       text not null default '',
   klaar      text not null default '',
+  gebouwd    text not null default '',  -- terugblik voor de klant: wat hebben we gebouwd
+  feedback   text not null default '',  -- terugblik voor de klant: waar willen we feedback op
   check (start_date <= end_date)
 );
+-- Voor een bestaande database: de kolommen van de terugblik toevoegen.
+alter table public.sprints add column if not exists gebouwd text not null default '';
+alter table public.sprints add column if not exists feedback text not null default '';
 
 create table if not exists public.events (
   id     text primary key,
@@ -73,9 +78,11 @@ create table if not exists public.tasks (
   subs       jsonb not null default '[]'::jsonb,
   notes      text not null default '',
   added      boolean not null default false,
+  intern     boolean not null default false,  -- true: niet zichtbaar in het klantportaal
   sort_order double precision not null default 0,
   updated_at timestamptz not null default now()
 );
+alter table public.tasks add column if not exists intern boolean not null default false;
 create index if not exists tasks_sprint_idx on public.tasks (sprint);
 
 create or replace function public.touch_updated_at()

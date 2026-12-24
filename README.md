@@ -27,9 +27,9 @@ Er zijn geen accounts. Het team gebruikt één gedeelde teamcode; DNLS krijgt pe
 |---|---|---|
 | Pagina | `index.html` | Bord, agenda, userflows, taakvenster en chat. Geen build-stap. |
 | Koppeling | `config.js` | Supabase-URL en de publieke sleutel. |
-| Klantportaal | `portal.html` | Pagina voor DNLS, met een eigen toegangscode per persoon. Bevat zelf geen gegevens. Los van het bord. |
-| Beheer portaal | `portal-beheer.html` | Voor het team, met de teamcode: wat DNLS ziet, wie toegang heeft, en de feedback van DNLS. |
-| Database portaal | `supabase/portal.sql` | Tabellen `portal_codes`, `portal_items`, `portal_posts`, `portal_feedback` en de functies waarmee DNLS leest en feedback stuurt. |
+| Klantportaal | `portal.html` | Het sprintbord voor DNLS, alleen lezen, met een eigen toegangscode per persoon. Bevat zelf geen gegevens. |
+| Beheer portaal | `portal-beheer.html` | Voor het team, met de teamcode: wie toegang heeft, berichten en vragen, en de feedback van DNLS. |
+| Database portaal | `supabase/portal.sql` | Tabellen `portal_codes`, `portal_posts`, `portal_feedback` en de functies waarmee DNLS leest en feedback stuurt. |
 | Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `access` en de toegangsregels. |
 | Assistent | `supabase/functions/planner/` | Edge Function die Claude aanroept. De API-sleutel staat alleen daar. |
 | Startgegevens | `private/` | Niet in git. Staat lokaal bij Caesar, samen met de teamcode. |
@@ -78,41 +78,24 @@ De beginversie staat in `flows.json`. Alles wat iemand aanpast, staat als eigen 
 
 ## Klantportaal
 
-Op `portal.html` ziet DNLS de stand van zaken: de lopende sprint, wat we van DNLS nodig hebben, de afspraken, berichten en links. DNLS kan lezen, op vragen reageren en feedback sturen, meer niet.
+Op `portal.html` ziet DNLS het sprintbord zoals het team het ziet: alle sprints met doel en voortgang, de taken per status, en de agenda. Alleen om te lezen. Er is een extra tabblad "Berichten en feedback", waar DNLS op vragen reageert en feedback stuurt.
+
+**Wat DNLS niet ziet:** wie een taak doet, notities, de tekst van onderdelen (wel hoeveel er klaar zijn), userflows en taken die op "Intern" staan. De database bepaalt dat in de functie `portal_data()`; de pagina krijgt die gegevens nooit binnen. Verder is alles op het bord meteen zichtbaar, ook nieuwe taken en gewijzigde titels.
+
+- **Een taak verbergen:** open de taak op het bord en vink "Intern" aan. Op ons bord krijgt de kaart het label "Intern".
+- **Terugblik na een sprint:** klik op het bord op "Sprint bewerken" en vul "Wat hebben we gebouwd" en "Waar willen we feedback op" in. Dat staat dan bovenaan die sprint in het portaal. Leeg is niet zichtbaar.
+- **Meekijken:** `portal.html#voorbeeld` toont precies wat DNLS ziet, in een browser waar het bord al open is geweest.
 
 **Toegang.** Geen accounts en geen wachtwoorden. Iedereen bij DNLS krijgt een eigen link met een persoonlijke code erin (`portal.html#code=…`). De browser onthoudt de code; hij verdwijnt uit de adresbalk. Deze code is een andere dan de teamcode en geeft alleen toegang tot het portaal. Geef DNLS dus nooit de teamcode.
 
 - **Iemand toegang geven:** open `portal-beheer.html`, vul bij "Toegang voor DNLS" een naam in en klik op "Link maken". Kopieer de link direct en stuur hem persoonlijk door: de database bewaart alleen een hash, dus de link is daarna niet meer op te vragen.
 - **Link kwijt of uitgelekt:** klik bij die naam op "Intrekken" en maak een nieuwe. Eerdere feedback van die persoon blijft staan.
 
-**Wat zichtbaar is.** Niets, tot het team het aanvinkt in het beheer (een rij in `portal_items` met `shown = true`). Titel en toelichting voor DNLS staan in die tabel en zijn los van het bord. Status en datums van taken en sprints komen wel uit het bord. Eigenaren, notities, onderdelen en userflows zijn nooit zichtbaar. `portal.html#voorbeeld` toont precies wat DNLS ziet, met de teamcode van het bord in dezelfde browser.
+**Beheren** via `portal-beheer.html`, met de teamcode: links maken en intrekken, vragen, berichten en documenten klaarzetten, en feedback lezen. Reacties op een vraag ziet iedereen bij DNLS onder die vraag terug; algemene feedback ziet alleen het team.
 
-**Afscherming.** Een portaalcode geeft geen rechten op de tabellen. De pagina leest alleen via de functie `portal_overview()`, die in de database bepaalt wat eruit komt.
+**Inrichten:** draai `supabase/portal.sql` in Supabase > SQL Editor, in het project van het sprintbord. Het script is herhaalbaar. Draai het vóór een nieuwe versie van de pagina's online gaat.
 
-**Eenmalig inrichten:** draai `supabase/portal.sql` in Supabase > SQL Editor. Zonder die stap meldt het portaal dat het niet bereikbaar is.
-
-Het voorbeeld `portal-voorbeeld.html` bevat alleen neutrale teksten, geen gegevens uit de planning. Het vraagt om een demo-code (`dnls-voorbeeld`); die staat in de broncode en beschermt niets.
-
-**Beheren** via `portal-beheer.html`. Die pagina vraagt de teamcode van het bord en laat je:
-
-- kiezen welke sprints, taken en momenten DNLS ziet, met een korte toelichting voor DNLS;
-- links met een persoonlijke code maken en intrekken;
-- vragen, berichten en links klaarzetten (direct zichtbaar of eerst als concept), met een datum waarvoor je antwoord graag wilt;
-- feedback van DNLS lezen en als verwerkt markeren. Feedback komt in de tabel `portal_feedback` te staan. Reacties op een vraag ziet iedereen bij DNLS onder die vraag terug; algemene feedback ziet alleen het team.
-
-Het beheer en de SQL hieronder doen hetzelfde. Gebruik de SQL alleen als de pagina niet werkt.
-
-```sql
--- Een sprint zichtbaar maken, met de tekst voor DNLS
-insert into public.portal_items (id, kind, ref, shown, title, note)
-values ('sprint:sprint-1', 'sprint', 'sprint-1', true, 'Voorbeeldsprint', '')
-on conflict (id) do update set shown = true, title = excluded.title, note = excluded.note;
-
--- Zet shown = false om het weer te verbergen
-update public.portal_items set shown = false where id = 'task:TAAK-ID';
-```
-
-`kind` is `sprint`, `task` of `event`, en `ref` is het id uit de tabel waar het over gaat. Een taak is alleen zichtbaar als zijn sprint ook zichtbaar is.
+Het voorbeeld `portal-voorbeeld.html` bevat alleen verzonnen teksten, geen gegevens uit de planning. Het vraagt om een demo-code (`dnls-voorbeeld`); die staat in de broncode en beschermt niets.
 
 ## Lokaal draaien
 

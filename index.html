@@ -110,6 +110,11 @@ button, summary { cursor: pointer; }
 .stat small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .stat .bar { height: 5px; margin-top: 6px; }
 .head-more { border-top: 1px solid var(--line); padding: 12px 20px; }
+.recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 32px; padding: 16px 20px; border-top: 1px solid var(--line); background: var(--accent-soft); }
+.recap > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.recap .lbl { color: var(--accent-text); }
+.recap p { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .recap { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .stats { grid-template-columns: 1fr; } .stat + .stat { border-left: 0; border-top: 1px solid var(--line); } }
 
 details.fold > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); border-radius: 6px; }
@@ -246,6 +251,9 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 .sub input[type="checkbox"] { margin-top: 3px; accent-color: var(--accent); }
 .sub.d span { color: var(--muted); text-decoration: line-through; }
 .sub span { overflow-wrap: anywhere; }
+.check { display: flex; gap: 8px; align-items: center; }
+.check input { accent-color: var(--accent); margin: 0; }
+.tag-int { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 5px; background: var(--sunk); color: var(--muted); }
 .x-btn { border: 0; background: none; color: var(--muted); padding: 0 6px; font-size: 16px; line-height: 1.2; border-radius: 6px; }
 .x-btn:hover { color: var(--danger); }
 .dlg-foot { display: flex; justify-content: space-between; gap: 8px; }
@@ -432,7 +440,7 @@ const load = { tasks: "wait", sprints: "wait", events: "wait", flows: "wait" }; 
 /* Sprints en momenten komen uit de database; er staat geen planning in de code. */
 let SP = [];
 function rebuildSprints() {
-  SP = [...sprintDocs].map(([id, d]) => ({ id, label: clean(d.label, 120) || id, title: clean(d.title, 120), start: d.start, end: d.end, doel: clean(d.doel, 1200), klaar: clean(d.klaar, 1200) }))
+  SP = [...sprintDocs].map(([id, d]) => ({ id, label: clean(d.label, 120) || id, title: clean(d.title, 120), start: d.start, end: d.end, doel: clean(d.doel, 1200), klaar: clean(d.klaar, 1200), gebouwd: clean(d.gebouwd, 2000), feedback: clean(d.feedback, 2000) }))
     .filter(s => isDate(s.start) && isDate(s.end)).sort((a, b) => pd(a.start) - pd(b.start));
 }
 function rebuildEvents() {
@@ -565,7 +573,7 @@ function renderHead() {
   const left = today < pd(s.start) ? "Begint " + fmtDay(s.start) : days < 0 ? "Afgelopen" : days === 0 ? "Laatste dag" : "Nog " + days + (days === 1 ? " dag" : " dagen");
   const all = sortedTasks(t => t.sprint === s.id), done = all.filter(t => stOf(t) === "done").length;
   const pct = all.length ? Math.round(done / all.length * 100) : 0;
-  head.replaceChildren(
+  head.replaceChildren(...[
     h("div", { class: "head-main" },
       h("div", { class: "head-top" }, h("span", { class: "lbl" }, s.label), h("span", { class: "state " + state }, STATE[state]),
         db ? h("button", { type: "button", class: "btn small", onclick: () => openSprintEdit(s.id) }, "Sprint bewerken") : null),
@@ -579,11 +587,14 @@ function renderHead() {
         h("b", null, fmt(s.start) + " – " + fmt(s.end)), h("small", null, left)),
       h("div", { class: "stat" }, h("span", { class: "lbl" }, "Eerstvolgende moment"),
         h("b", null, up ? fmtDay(up.d) : "Geen"), h("small", null, up ? up.t : ev.length ? "Alle momenten van deze sprint zijn geweest" : "Geen momenten met DNLS in deze sprint"))),
+    s.gebouwd || s.feedback ? h("div", { class: "recap" },
+      s.gebouwd ? h("div", null, h("span", { class: "lbl" }, "Wat hebben we gebouwd"), h("p", null, s.gebouwd)) : null,
+      s.feedback ? h("div", null, h("span", { class: "lbl" }, "Waar willen we feedback op"), h("p", null, s.feedback)) : null) : null,
     h("div", { class: "head-more" }, fold("head", false, "", "Klaar als en alle momenten met DNLS", h("div", { class: "more" },
       h("div", null, h("span", { class: "lbl" }, "Klaar als"), h("p", null, s.klaar || "Nog niet ingevuld.")),
       h("div", null, h("span", { class: "lbl" }, "Momenten met DNLS"),
         ev.length ? ev.map(e => h("div", null, h("span", { class: "when" }, fmtDay(e.d)), " ", e.k === "demo" ? h("b", null, e.t) : e.t))
-          : h("div", null, "Geen momenten in deze periode."))))));
+          : h("div", null, "Geen momenten in deze periode.")))))].filter(Boolean));
 }
 function renderTools() {
   const tools = $("tools");
@@ -624,7 +635,7 @@ function renderBoard() {
       onclick: () => openTask(t.id),
       ondragstart: e => { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; } },
       h("button", { type: "button", class: "t" }, h("span", { class: "clamp" }, str(t.title) || "Naamloze taak")),
-      h("div", { class: "meta" }, subsCount(t), asgBtn(t)));
+      h("div", { class: "meta" }, subsCount(t), t.intern === true ? h("span", { class: "tag-int", title: "Niet zichtbaar in het klantportaal" }, "Intern") : null, asgBtn(t)));
     const groups = Object.keys(TRACKS).map(tr => [tr, shown.filter(t => trOf(t) === tr)]).filter(g => g[1].length);
     const col = h("section", { class: "col", "aria-label": STATUS[st] },
       h("h3", { class: "col-head" }, h("b", null, h("i", { class: "dot " + st }), STATUS[st]), h("span", { class: "n" }, items.length)),
@@ -1278,6 +1289,8 @@ function buildDialog() {
   const subs = h("div", { id: "t-subs" });
   const subNew = h("input", { type: "text", id: "t-subnew", placeholder: "Onderdeel toevoegen en Enter", "aria-label": "Onderdeel toevoegen" });
   const notes = h("textarea", { id: "t-notes", placeholder: "Notities, links, afspraken", "aria-label": "Notities" });
+  const intern = h("input", { type: "checkbox", id: "t-intern" });
+  intern.addEventListener("change", () => patchTask(ui.open, { intern: intern.checked }));
   const del = h("button", { type: "button", class: "btn danger" }, "Verwijderen");
   const cur = () => tasks.get(ui.open);
   const curSubs = () => { const t = cur(); return t ? subsOf(t) : []; };
@@ -1302,8 +1315,9 @@ function buildDialog() {
     h("div", { class: "fields" }, status.wrap, track.wrap, sprint.wrap),
     h("div", { class: "f" }, h("span", { class: "lbl" }, "Onderdelen"), subs, subNew),
     h("div", { class: "f" }, h("span", { class: "lbl" }, "Notities"), notes),
+    h("label", { class: "check", for: "t-intern" }, intern, "Intern: deze taak niet tonen in het klantportaal"),
     h("div", { class: "dlg-foot" }, del, h("button", { type: "button", class: "btn", onclick: closeTask }, "Sluiten"))));
-  F = { title, status: status.s, owners, sprint: sprint.s, track: track.s, subs, notes, del, curSubs };
+  F = { title, status: status.s, owners, sprint: sprint.s, track: track.s, subs, notes, intern, del, curSubs };
 }
 function fillDialog() {
   const t = tasks.get(ui.open); if (!t) { closeTask(); return; }
@@ -1325,6 +1339,7 @@ function fillDialog() {
   }
   if (a !== F.track) F.track.value = trOf(t);
   if (a !== F.notes) F.notes.value = str(t.notes);
+  F.intern.checked = t.intern === true; F.intern.disabled = !db;
   const subs = F.curSubs();
   F.subs.replaceChildren(...subs.map((s, i) => {
     const cb = h("input", { type: "checkbox", id: "t-sub-" + i, checked: s.d });
@@ -1365,9 +1380,12 @@ function openSprintEdit(id) {
   const start = h("input", { type: "date", id: "s-start", value: s.start }), end = h("input", { type: "date", id: "s-end", value: s.end });
   const doel = h("textarea", { id: "s-doel" }), klaar = h("textarea", { id: "s-klaar" });
   doel.value = s.doel; klaar.value = s.klaar;
+  const gebouwd = h("textarea", { id: "s-gebouwd", placeholder: "Bijvoorbeeld: twee ontwerprichtingen voor homepage en locatiepagina" });
+  const feedback = h("textarea", { id: "s-feedback", placeholder: "Bijvoorbeeld: welke richting past het best bij DNLS, en waarom?" });
+  gebouwd.value = s.gebouwd; feedback.value = s.feedback;
   const save = () => {
     if (!isDate(start.value) || !isDate(end.value) || pd(start.value) > pd(end.value)) { toast("Controleer de datums: de start moet voor het einde liggen."); return; }
-    saveSprint(id, { title: title.value.trim() || s.title, start: start.value, end: end.value, doel: doel.value.trim(), klaar: klaar.value.trim() });
+    saveSprint(id, { title: title.value.trim() || s.title, start: start.value, end: end.value, doel: doel.value.trim(), klaar: klaar.value.trim(), gebouwd: gebouwd.value.trim(), feedback: feedback.value.trim() });
     sdlg.close();
   };
   sdlg.replaceChildren(h("div", { class: "dlg" },
@@ -1375,6 +1393,9 @@ function openSprintEdit(id) {
     h("div", { class: "fields" }, h("label", { for: "s-start" }, h("span", { class: "lbl" }, "Start"), start), h("label", { for: "s-end" }, h("span", { class: "lbl" }, "Einde"), end)),
     h("label", { class: "f", for: "s-doel" }, h("span", { class: "lbl" }, "Doel"), doel),
     h("label", { class: "f", for: "s-klaar" }, h("span", { class: "lbl" }, "Klaar als"), klaar),
+    h("div", { class: "note" }, "Terugblik voor DNLS. Vul dit in rond de feedbacksessie; het staat dan bovenaan deze sprint in het klantportaal. Leeg is niet zichtbaar."),
+    h("label", { class: "f", for: "s-gebouwd" }, h("span", { class: "lbl" }, "Wat hebben we gebouwd"), gebouwd),
+    h("label", { class: "f", for: "s-feedback" }, h("span", { class: "lbl" }, "Waar willen we feedback op"), feedback),
     h("div", { class: "dlg-foot" }, h("button", { type: "button", class: "btn", onclick: () => sdlg.close() }, "Annuleren"), h("button", { type: "button", class: "btn primary", onclick: save }, "Opslaan"))));
   sdlg.showModal();
 }
@@ -1588,8 +1609,8 @@ function subscribe(name, map, after) {
 
 /* Opslag: Supabase-tabellen achter een kleine interface (doc/collection/watch). Veldnamen in de pagina links, kolommen rechts. */
 const FIELDS = {
-  tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", order: "sort_order" },
-  sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar" },
+  tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", intern: "intern", order: "sort_order" },
+  sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar", gebouwd: "gebouwd", feedback: "feedback" },
   events: { d: "day", k: "kind", t: "title", s: "detail" }
 };
 function makeStore(client, room) {

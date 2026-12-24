@@ -1,10 +1,15 @@
 -- Klantportaal: tabellen en toegang.
--- Draai dit in Supabase > SQL Editor, na schema.sql. Het script is herhaalbaar en wijzigt niets aan de bestaande tabellen.
+-- Draai dit in Supabase > SQL Editor, na schema.sql. Het script is herhaalbaar.
 --
 -- De klant opent het portaal met een eigen toegangscode (geen account, geen wachtwoord) en krijgt nooit rechten op
 -- de tabellen van het bord. De code is een andere dan de teamcode en geeft alleen toegang tot portal_overview().
--- Die functie geeft alleen terug wat het team op "zichtbaar" heeft gezet.
--- Titels en teksten komen uit portal_items, niet van het bord: een interne titel of notitie lekt dus niet mee.
+-- Die functie geeft het sprintbord terug zoals het team het ziet, maar alleen om te lezen en zonder:
+-- eigenaren, notities, de tekst van onderdelen, userflows en taken die op "intern" staan.
+
+-- Kolommen op het bord die het portaal gebruikt (staan ook in schema.sql).
+alter table public.tasks add column if not exists intern boolean not null default false;
+alter table public.sprints add column if not exists gebouwd text not null default '';
+alter table public.sprints add column if not exists feedback text not null default '';
 
 -- Wie het portaal mag openen: per persoon een eigen code. Hier staat alleen de hash; de code zelf staat nergens.
 -- Het team maakt codes aan en trekt ze in op portal-beheer.html (met de teamcode). Een klant kan deze tabel niet lezen.
@@ -36,17 +41,8 @@ as $$
 $$;
 revoke all on function public.portal_who() from public, anon, authenticated;
 
--- Wat de klant ziet van sprints, taken en momenten. Geen rij, of shown = false: niet zichtbaar.
-create table if not exists public.portal_items (
-  id    text primary key,               -- "task:<id>", "sprint:<id>" of "event:<id>"
-  kind  text not null check (kind in ('sprint', 'task', 'event')),
-  ref   text not null,                  -- id in tasks, sprints of events
-  shown boolean not null default false,
-  title text not null default '',       -- titel zoals de klant hem leest
-  note  text not null default '',       -- toelichting voor de klant
-  due   date,                           -- alleen bij taken: uiterlijk nodig op
-  check (id = kind || ':' || ref)
-);
+-- De eerste versie had een tabel waarin het team per taak aanvinkte wat zichtbaar was. Die is vervangen door "intern" op de taak.
+drop table if exists public.portal_items;
 
 -- Berichten over de voortgang en links naar documenten of de testomgeving.
 create table if not exists public.portal_posts (
@@ -83,15 +79,9 @@ create policy portal_feedback_code on public.portal_feedback
   for all to anon, authenticated
   using ((select public.has_access())) with check ((select public.has_access()));
 
--- Het team vult deze tabellen op portal-beheer.html, of met de SQL Editor (zie README).
-alter table public.portal_items enable row level security;
+-- Het team vult deze tabel op portal-beheer.html.
 alter table public.portal_posts enable row level security;
-grant select, insert, update, delete on public.portal_items, public.portal_posts to anon, authenticated;
-
-drop policy if exists portal_items_code on public.portal_items;
-create policy portal_items_code on public.portal_items
-  for all to anon, authenticated
-  using ((select public.has_access())) with check ((select public.has_access()));
+grant select, insert, update, delete on public.portal_posts to anon, authenticated;
 
 drop policy if exists portal_posts_code on public.portal_posts;
 create policy portal_posts_code on public.portal_posts
@@ -99,7 +89,8 @@ create policy portal_posts_code on public.portal_posts
   using ((select public.has_access())) with check ((select public.has_access()));
 
 -- De inhoud van het portaal. Alles wat hier niet staat, kan de klant niet opvragen.
--- Een taak telt alleen mee als zijn sprint ook zichtbaar is. "review" is intern en heet voor de klant gewoon bezig.
+-- Taken horen bij een bestaande sprint (de blokken van de userflows vallen daardoor af) en staan niet op intern.
+-- Van de onderdelen gaan alleen de aantallen mee, niet de tekst.
 create or replace function public.portal_data()
 returns jsonb
 language sql
@@ -110,23 +101,23 @@ as $$
   select jsonb_build_object(
     'sprints', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', s.id, 'label', s.label, 'start', s.start_date, 'end', s.end_date, 'title', i.title, 'note', i.note
+        'id', s.id, 'label', s.label, 'title', s.title, 'start', s.start_date, 'end', s.end_date,
+        'doel', s.doel, 'klaar', s.klaar, 'gebouwd', s.gebouwd, 'feedback', s.feedback
       ) order by s.start_date)
-      from public.sprints s
-      join public.portal_items i on i.kind = 'sprint' and i.ref = s.id and i.shown), '[]'::jsonb),
+      from public.sprints s), '[]'::jsonb),
     'tasks', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'sprint', t.sprint, 'title', i.title, 'note', i.note, 'due', i.due, 'for_client', t.track = 'dnls',
-        'status', case t.status when 'done' then 'done' when 'todo' then 'todo' else 'doing' end
-      ) order by t.sort_order, i.title)
+        'sprint', t.sprint, 'title', t.title, 'track', t.track, 'status', t.status,
+        'subs', case when jsonb_typeof(t.subs) = 'array' then jsonb_array_length(t.subs) else 0 end,
+        'subs_done', case when jsonb_typeof(t.subs) = 'array'
+          then (select count(*) from jsonb_array_elements(t.subs) x where x ->> 'd' = 'true') else 0 end
+      ) order by t.sort_order, t.title)
       from public.tasks t
-      join public.portal_items i on i.kind = 'task' and i.ref = t.id and i.shown
-      join public.portal_items si on si.kind = 'sprint' and si.ref = t.sprint and si.shown
-      join public.sprints s on s.id = t.sprint), '[]'::jsonb),
+      join public.sprints s on s.id = t.sprint
+      where not t.intern), '[]'::jsonb),
     'events', coalesce((
-      select jsonb_agg(jsonb_build_object('day', e.day, 'kind', e.kind, 'title', i.title, 'note', i.note) order by e.day)
-      from public.events e
-      join public.portal_items i on i.kind = 'event' and i.ref = e.id and i.shown), '[]'::jsonb),
+      select jsonb_agg(jsonb_build_object('day', e.day, 'kind', e.kind, 'title', e.title, 'detail', e.detail) order by e.day)
+      from public.events e), '[]'::jsonb),
     'posts', coalesce((
       select jsonb_agg(jsonb_build_object(
         'kind', p.kind, 'title', p.title, 'body', p.body, 'url', p.url, 'created_at', p.created_at
