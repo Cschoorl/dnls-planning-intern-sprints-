@@ -25,10 +25,10 @@ Er zijn geen accounts. Het team gebruikt één gedeelde teamcode; DNLS krijgt pe
 
 | Onderdeel | Waar | Wat |
 |---|---|---|
-| Pagina | `index.html` | Bord, agenda, userflows, taakvenster en chat. Geen build-stap. |
+| Pagina | `index.html` | Bord, agenda, userflows, beheer van het klantportaal, taakvenster en chat. Geen build-stap. |
 | Koppeling | `config.js` | Supabase-URL en de publieke sleutel. |
 | Klantportaal | `portal.html` | Het sprintbord voor DNLS, alleen lezen, met een eigen toegangscode per persoon. Bevat zelf geen gegevens. |
-| Beheer portaal | `portal-beheer.html` | Voor het team, met de teamcode: wie toegang heeft, berichten en vragen, en de feedback van DNLS. |
+| Beheer portaal | `index.html`, weergave Beheer | Voor het team: wie toegang heeft, berichten en vragen, en de feedback van DNLS. `portal-beheer.html` stuurt alleen nog door. |
 | Database portaal | `supabase/portal.sql` | Tabellen `portal_codes`, `portal_posts`, `portal_feedback` en de functies waarmee DNLS leest en feedback stuurt. |
 | Database | `supabase/schema.sql` | Tabellen `team`, `sprints`, `events`, `tasks`, `access` en de toegangsregels. |
 | Assistent | `supabase/functions/planner/` | Edge Function die Claude aanroept. De API-sleutel staat alleen daar. |
@@ -88,10 +88,10 @@ Op `portal.html` ziet DNLS het sprintbord zoals het team het ziet: alle sprints 
 
 **Toegang.** Geen accounts en geen wachtwoorden. Iedereen bij DNLS krijgt een eigen link met een persoonlijke code erin (`portal.html#code=…`). De browser onthoudt de code; hij verdwijnt uit de adresbalk. Deze code is een andere dan de teamcode en geeft alleen toegang tot het portaal. Geef DNLS dus nooit de teamcode.
 
-- **Iemand toegang geven:** open `portal-beheer.html`, vul bij "Toegang voor DNLS" een naam in en klik op "Link maken". Kopieer de link direct en stuur hem persoonlijk door: de database bewaart alleen een hash, dus de link is daarna niet meer op te vragen.
+- **Iemand toegang geven:** open op het bord "Beheer", vul bij "Toegang voor DNLS" een naam in en klik op "Link maken". Kopieer de link direct en stuur hem persoonlijk door: de database bewaart alleen een hash, dus de link is daarna niet meer op te vragen.
 - **Link kwijt of uitgelekt:** klik bij die naam op "Intrekken" en maak een nieuwe. Eerdere feedback van die persoon blijft staan.
 
-**Beheren** via `portal-beheer.html`, met de teamcode: links maken en intrekken, vragen, berichten en documenten klaarzetten, en feedback lezen. Reacties op een vraag ziet iedereen bij DNLS onder die vraag terug; algemene feedback ziet alleen het team.
+**Beheren** via "Beheer" in het sprintbord, onder Userflows: links maken en intrekken, vragen, berichten en documenten klaarzetten, en feedback lezen. Reacties op een vraag ziet iedereen bij DNLS onder die vraag terug; algemene feedback ziet alleen het team.
 
 **Inrichten:** draai `supabase/portal.sql` in Supabase > SQL Editor, in het project van het sprintbord. Het script is herhaalbaar. Draai het vóór een nieuwe versie van de pagina's online gaat.
 

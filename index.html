@@ -66,6 +66,7 @@ button, summary { cursor: pointer; }
 .brand { font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: -.01em; margin: 0; padding: 0 10px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font-weight: 500; color: var(--muted); }
+.nav .cnt { float: right; background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 1px 7px; font-weight: 600; }
 .nav button:hover { background: var(--sunk); color: var(--ink); }
 .nav button[aria-pressed="true"] { background: var(--sunk); color: var(--ink); font-weight: 600; }
 .side-sec { display: flex; flex-direction: column; gap: 8px; }
@@ -135,6 +136,7 @@ details.fold > summary:hover { color: var(--ink); }
 .chip .n { font-variant-numeric: tabular-nums; opacity: .65; font-size: 12px; }
 .chip .av { width: 18px; height: 18px; font-size: 10px; margin-left: -5px; }
 .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-weight: 500; }
+a.btn { color: inherit; text-decoration: none; }
 .btn:hover { border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.push { margin-left: auto; }
@@ -234,7 +236,7 @@ details.month > summary { display: flex; color: var(--ink); align-items: baselin
 .day .x small { color: var(--muted); font-size: 12px; }
 .day.demo .x small { color: var(--ink); opacity: .75; }
 
-input[type="text"], input[type="password"], input[type="date"], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+input[type="text"], input[type="password"], input[type="date"], input[type="url"], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
 textarea { resize: vertical; min-height: 76px; }
 
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); }
@@ -284,6 +286,27 @@ dialog::backdrop { background: rgba(10,18,16,.5); }
 .gate-card p { margin: 0; color: var(--muted); }
 .gate-card form { display: flex; flex-direction: column; gap: 10px; }
 .gate-card label { display: flex; flex-direction: column; gap: 4px; }
+/* Beheer van het klantportaal */
+.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.panels > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (max-width: 1000px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel h3 { font-family: var(--display); font-weight: 600; font-size: 17px; margin: 0; }
+.panel p { margin: 0; overflow-wrap: anywhere; }
+.panel form { display: flex; flex-direction: column; gap: 12px; }
+.panel form label:not(.check) { display: flex; flex-direction: column; gap: 4px; }
+.muted { color: var(--muted); font-size: 13px; }
+.b-line { display: flex; gap: 8px; align-items: flex-end; }
+.b-line > :first-child { flex: 1; min-width: 0; }
+.b-line .btn { flex: none; }
+.b-row { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.b-row.side-by { flex-direction: row; align-items: center; gap: 10px; }
+.b-row.side-by > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.b-row p { white-space: pre-wrap; }
+.b-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.b-list { display: flex; flex-direction: column; gap: 12px; }
+.newlink { background: var(--accent-soft); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+
 /* Userflows: vrij bord */
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -402,7 +425,7 @@ const MONTHS_FULL = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Ju
 const TRACKS = { design: "Design", dev: "Ontwikkeling", data: "Data", dnls: "Nodig van DNLS", overig: "Overig" };
 const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
 let PEOPLE = {}; // id -> naam, uit de tabel team
-const VIEWS = { bord: "Bord", agenda: "Agenda", flows: "Userflows" };
+const VIEWS = { bord: "Bord", agenda: "Agenda", flows: "Userflows", beheer: "Beheer" };
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 
@@ -450,6 +473,10 @@ const spById = id => SP.find(s => s.id === id);
 function currentSprint() { for (const s of SP) if (today <= pd(s.end)) return s.id; return SP.length ? SP[SP.length - 1].id : null; }
 
 const ui = { view: lsGet("dnls.view", "bord"), sprint: null, owner: lsGet("dnls.owner", "all"), open: null, fold: {} };
+if (location.hash === "#beheer") { // de oude beheerpagina stuurt hierheen door
+  ui.view = "beheer"; lsSet("dnls.view", "beheer");
+  history.replaceState(null, "", location.pathname + location.search);
+}
 if (!VIEWS[ui.view]) ui.view = "bord";
 
 function toast(msg) {
@@ -541,7 +568,8 @@ function subsCount(t) {
 
 function renderTabs() {
   $("tabs").replaceChildren(...Object.keys(VIEWS).map(v =>
-    h("button", { type: "button", "aria-pressed": String(ui.view === v), onclick: () => { ui.view = v; lsSet("dnls.view", v); render(); } }, VIEWS[v])));
+    h("button", { type: "button", "aria-pressed": String(ui.view === v), onclick: () => { ui.view = v; lsSet("dnls.view", v); if (v === "beheer") loadBeheer(); render(); } },
+      VIEWS[v], v === "beheer" && openFb().length ? h("span", { class: "cnt", title: "Open feedback van DNLS" }, openFb().length) : null)));
 }
 const sprintState = s => today > pd(s.end) ? "past" : today >= pd(s.start) ? "now" : "next";
 const STATE = { now: "Loopt nu", past: "Afgerond", next: "Gepland" };
@@ -612,7 +640,7 @@ function renderTools() {
 function renderNote() {
   const n = $("note"); const st = load.tasks;
   let msg = "";
-  if (ui.view === "agenda" || ui.view === "flows") msg = "";
+  if (ui.view !== "bord") msg = "";
   else if (st === "slow") msg = "De gegevens zijn nog niet bereikbaar. Wat je ziet kan verouderd zijn; het bord werkt zichzelf bij zodra de verbinding er is.";
   else if (st === "error") msg = "De verbinding met de gegevens is verbroken. Open het bord opnieuw om verder te werken.";
   n.textContent = msg; n.hidden = !msg;
@@ -688,6 +716,11 @@ function render() {
     return;
   }
   $("head").hidden = false;
+  if (ui.view === "beheer") {
+    renderTabs(); renderStrip(); renderTools(); renderNote();
+    renderBeheer();
+    return;
+  }
   if (!SP.length) {
     renderTabs(); renderNote();
     for (const id of ["strip", "head", "tools"]) $(id).replaceChildren();
@@ -1400,6 +1433,144 @@ function openSprintEdit(id) {
   sdlg.showModal();
 }
 
+/* Beheer: wat DNLS in portal.html ziet, wie toegang heeft, wat er klaarstaat en wat ze terugsturen (supabase/portal.sql).
+   Het blok wordt één keer opgebouwd; daarna worden alleen de lijsten ververst, zodat tekst in de formulieren blijft staan. */
+const bh = { posts: [], fb: [], codes: [], state: "wait", root: null };
+const openFb = () => bh.fb.filter(f => !f.done);
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+const stamp = v => { const d = new Date(v); return d.getDate() + " " + MONTHS[d.getMonth()] + ", " + String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0"); };
+async function loadBeheer() {
+  if (!sb) return;
+  const res = await Promise.all([
+    sb.from("portal_posts").select("*").order("created_at", { ascending: false }),
+    sb.from("portal_feedback").select("*").order("created_at", { ascending: false }),
+    sb.from("portal_codes").select("id, name, created_at").order("created_at")
+  ]).catch(() => null);
+  if (!res || res.some(r => r.error)) { if (bh.state !== "ok") bh.state = "error"; }
+  else { [bh.posts, bh.fb, bh.codes] = res.map(r => r.data); bh.state = "ok"; }
+  renderTabs();
+  if (ui.view === "beheer") renderBeheer();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && db) loadBeheer(); });
+async function beheerWrite(query) {
+  const { error } = await query;
+  if (error) toast("Opslaan is niet gelukt. Probeer het zo opnieuw.");
+  await loadBeheer();
+  return !error;
+}
+/* Per persoon een willekeurige code. De database bewaart alleen de hash, dus de link is alleen direct na het maken te zien. */
+function newPortalCode() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789", pick = crypto.getRandomValues(new Uint32Array(20));
+  return "dnls-" + Array.from(pick, n => abc[n % abc.length]).join("").match(/.{5}/g).join("-");
+}
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function buildBeheer() {
+  bh.lists = { fb: h("div", { class: "b-list", id: "b-fb" }), acc: h("div", { class: "b-list", id: "b-acc" }), posts: h("div", { class: "b-list", id: "b-posts" }) };
+  const lbl = (text, field) => h("label", null, h("span", { class: "lbl" }, text), field);
+
+  const name = h("input", { type: "text", id: "b-name", maxlength: 80, required: true, placeholder: "Voornaam" });
+  const make = h("button", { type: "submit", class: "btn primary" }, "Link maken");
+  const fresh = h("div", { class: "newlink", id: "b-newlink", hidden: true });
+  const accForm = h("form", { id: "b-acc-form", onsubmit: async e => {
+    e.preventDefault();
+    const who = name.value.trim(); if (!who) return;
+    make.disabled = true; fresh.hidden = true;
+    const code = newPortalCode();
+    const ok = await beheerWrite(sb.from("portal_codes").insert({ name: who, code_hash: await sha256hex(code) }));
+    make.disabled = false;
+    if (!ok) return;
+    name.value = "";
+    const url = h("input", { type: "text", id: "b-url", readonly: true, value: new URL("portal.html", location.href).href + "#code=" + code, "aria-label": "Persoonlijke link voor " + who });
+    fresh.replaceChildren(h("b", null, "Link voor " + who), h("div", { class: "b-line" }, url,
+      h("button", { type: "button", class: "btn", onclick: async () => {
+        url.select();
+        try { await navigator.clipboard.writeText(url.value); toast("Link gekopieerd."); } catch (x) { toast("Kopiëren lukt niet vanzelf. Kopieer de geselecteerde link zelf."); }
+      } }, "Kopieer")),
+      h("p", { class: "muted" }, "Kopieer hem nu: hierna is hij niet meer op te vragen. Stuur hem alleen naar " + who + "."));
+    fresh.hidden = false;
+  } }, h("div", { class: "b-line" }, lbl("Naam", name), make));
+
+  const kind = h("select", { id: "b-kind" }, Object.keys(POSTS).map(k => h("option", { value: k }, POSTS[k])));
+  const title = h("input", { type: "text", id: "b-title", required: true, maxlength: 200 }), body = h("textarea", { id: "b-body" });
+  const url = h("input", { type: "url", id: "b-link", placeholder: "https://" }), due = h("input", { type: "date", id: "b-due" });
+  const shown = h("input", { type: "checkbox", id: "b-shown", checked: true });
+  const urlRow = lbl("Adres", url), dueRow = lbl("Graag antwoord vóór", due);
+  const fit = () => { urlRow.hidden = kind.value !== "link"; dueRow.hidden = kind.value !== "vraag"; url.required = kind.value === "link"; };
+  kind.addEventListener("change", fit); fit();
+  const save = h("button", { type: "submit", class: "btn primary" }, "Klaarzetten");
+  const postForm = h("form", { id: "b-post-form", onsubmit: async e => {
+    e.preventDefault();
+    const k = kind.value, link = url.value.trim();
+    if (!title.value.trim()) { toast("Vul een titel in."); return; }
+    if (k === "link" && !/^https:\/\//.test(link)) { toast("Het adres moet met https:// beginnen."); return; }
+    save.disabled = true;
+    const ok = await beheerWrite(sb.from("portal_posts").insert({ id: k + "-" + crypto.randomUUID(), kind: k, title: title.value.trim(), body: body.value.trim(),
+      url: k === "link" ? link : "", shown: shown.checked, due: k === "vraag" && due.value ? due.value : null }));
+    save.disabled = false;
+    if (!ok) return;
+    toast(shown.checked ? "Opgeslagen. DNLS kan het nu zien." : "Opgeslagen als concept.");
+    title.value = body.value = url.value = due.value = "";
+  } }, lbl("Soort", kind), lbl("Titel", title), lbl("Tekst", body), urlRow, dueRow,
+    h("div", { class: "b-line" }, h("label", { class: "check", for: "b-shown" }, shown, "Direct zichtbaar voor DNLS"), save));
+
+  bh.root = h("div", { class: "panels", id: "beheer" },
+    h("div", null,
+      h("section", { class: "panel" }, h("h3", null, "Feedback van DNLS"), bh.lists.fb),
+      h("section", { class: "panel" }, h("h3", null, "Toegang voor DNLS"),
+        h("p", { class: "muted" }, "Iedereen bij DNLS krijgt een eigen link. Een account is niet nodig. Geef nooit onze teamcode."), accForm, fresh, bh.lists.acc)),
+    h("div", null,
+      h("section", { class: "panel" }, h("h3", null, "Iets klaarzetten voor DNLS"),
+        h("p", { class: "muted" }, "Een vraag, een bericht of een link. DNLS ziet het onder Berichten en feedback."), postForm),
+      h("section", { class: "panel" }, h("h3", null, "Staat klaar"), bh.lists.posts)));
+}
+const POSTS = { vraag: "Vraag aan DNLS", update: "Bericht", link: "Link of document" };
+function renderBeheer() {
+  if (!bh.root) buildBeheer();
+  if (!bh.root.isConnected) $("main").replaceChildren(bh.root);
+  const ready = bh.state === "ok", wait = bh.state === "error" ? "Laden is niet gelukt. Ververs de pagina." : "Laden…";
+  const board = sortedTasks(t => spById(t.sprint)), hid = board.filter(t => t.intern === true), open = openFb();
+  $("head").replaceChildren(
+    h("div", { class: "head-main" },
+      h("div", { class: "head-top" }, h("span", { class: "lbl" }, "Klantportaal"),
+        h("a", { class: "btn small", href: "portal.html#voorbeeld", target: "_blank", rel: "noopener" }, "Bekijk wat DNLS ziet")),
+      h("h2", null, "Beheer"),
+      h("p", { class: "doel" }, "DNLS kijkt mee op ons bord, zonder iets te kunnen aanpassen. Hier regel je wie erbij kan en lees je hun feedback.")),
+    h("div", { class: "stats" },
+      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Zichtbaar voor DNLS"), h("b", null, plural(board.length - hid.length, "taak", "taken")), h("small", null, hid.length ? hid.length + " op intern" : "Geen taken op intern")),
+      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Toegang"), h("b", null, ready ? plural(bh.codes.length, "link", "links") : "…"), h("small", null, bh.codes.map(c => c.name).join(", "))),
+      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Open feedback"), h("b", null, ready ? plural(open.length, "punt", "punten") : "…"), h("small", null, open.length ? "Nieuwste van " + (open[0].name || "DNLS") : ""))),
+    h("div", { class: "head-more" }, fold("beheer", false, "", "Wat DNLS wel en niet ziet", h("div", { class: "more" },
+      h("div", null, h("span", { class: "lbl" }, "Niet zichtbaar"),
+        h("p", null, "Wie een taak doet, notities, de tekst van onderdelen, userflows en taken op intern. Een taak verbergen: open hem op het bord en vink \"Intern\" aan."),
+        hid.map(t => h("div", null, h("button", { type: "button", class: "link", onclick: () => openTask(t.id) }, str(t.title) || "Naamloze taak")))),
+      h("div", null, h("span", { class: "lbl" }, "Terugblik na een sprint"),
+        h("p", null, "Klik bij een sprint op \"Sprint bewerken\" en vul in wat we hebben gebouwd en waar we feedback op willen."))))));
+
+  const none = text => h("p", { class: "muted" }, ready ? text : wait);
+  const about = id => { const p = bh.posts.find(x => x.id === id); return p ? p.title : id ? "Verwijderde vraag" : "Algemeen"; };
+  bh.lists.fb.replaceChildren(...(bh.fb.length ? bh.fb.map(f => h("div", { class: "b-row" },
+    h("span", { class: "muted" }, h("b", null, f.name || "DNLS"), " · " + stamp(f.created_at) + " · " + about(f.ref)),
+    h("p", null, f.body),
+    h("div", { class: "b-acts" }, h("span", { class: "state" + (f.done ? "" : " now") }, f.done ? "Verwerkt" : "Open"),
+      h("button", { type: "button", class: "btn small", onclick: () => beheerWrite(sb.from("portal_feedback").update({ done: !f.done }).eq("id", f.id)) }, f.done ? "Weer openzetten" : "Markeer als verwerkt")))) : [none("Nog geen feedback.")]));
+  bh.lists.acc.replaceChildren(...(bh.codes.length ? bh.codes.map(c => h("div", { class: "b-row side-by" },
+    h("div", null, h("b", null, c.name), h("div", { class: "muted" }, "Link gemaakt op " + stamp(c.created_at))),
+    h("button", { type: "button", class: "btn small danger", onclick: () => {
+      if (confirm("Toegang van " + c.name + " intrekken? De link werkt daarna niet meer.")) beheerWrite(sb.from("portal_codes").delete().eq("id", c.id));
+    } }, "Intrekken"))) : [none("Nog niemand heeft toegang.")]));
+  bh.lists.posts.replaceChildren(...(bh.posts.length ? bh.posts.map(p => h("div", { class: "b-row" },
+    h("span", { class: "muted" }, (POSTS[p.kind] || p.kind) + (p.due ? " · graag vóór " + fmtDay(p.due) : "")),
+    h("b", null, p.title), p.body ? h("p", null, p.body) : null, p.url ? h("p", { class: "muted" }, p.url) : null,
+    h("div", { class: "b-acts" }, h("span", { class: "state" }, p.shown ? "Zichtbaar" : "Concept"),
+      h("button", { type: "button", class: "btn small", onclick: () => beheerWrite(sb.from("portal_posts").update({ shown: !p.shown }).eq("id", p.id)) }, p.shown ? "Verbergen" : "Zichtbaar maken"),
+      h("button", { type: "button", class: "btn small danger", onclick: () => {
+        if (confirm("\"" + p.title + "\" verwijderen?")) beheerWrite(sb.from("portal_posts").delete().eq("id", p.id));
+      } }, "Verwijderen")))) : [none("Nog niets klaargezet.")]));
+}
+
 /* Assistent: vertaalt een bericht naar wijzigingen op het bord. Elke set wijzigingen is terug te draaien. */
 const chat = { turns: [], busy: false, ctl: null, off: false };
 function boardState() {
@@ -1706,6 +1877,7 @@ async function start(code) {
   subscribe("tasks", tasks, splitFlows);
   loadFlowBase();
   startCanvas(await roomOf(code));
+  loadBeheer();
   sample = !!CFG.assistant; $("fab").hidden = !sample;
   render();
 }

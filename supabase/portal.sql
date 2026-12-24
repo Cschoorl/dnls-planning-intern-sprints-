@@ -12,7 +12,7 @@ alter table public.sprints add column if not exists gebouwd text not null defaul
 alter table public.sprints add column if not exists feedback text not null default '';
 
 -- Wie het portaal mag openen: per persoon een eigen code. Hier staat alleen de hash; de code zelf staat nergens.
--- Het team maakt codes aan en trekt ze in op portal-beheer.html (met de teamcode). Een klant kan deze tabel niet lezen.
+-- Het team maakt codes aan en trekt ze in in het sprintbord onder Beheer. Een klant kan deze tabel niet lezen.
 create table if not exists public.portal_codes (
   id         uuid primary key default gen_random_uuid(),
   name       text not null check (length(btrim(name)) between 1 and 80),
@@ -79,7 +79,7 @@ create policy portal_feedback_code on public.portal_feedback
   for all to anon, authenticated
   using ((select public.has_access())) with check ((select public.has_access()));
 
--- Het team vult deze tabel op portal-beheer.html.
+-- Het team vult deze tabel in het sprintbord onder Beheer.
 alter table public.portal_posts enable row level security;
 grant select, insert, update, delete on public.portal_posts to anon, authenticated;
 
@@ -186,7 +186,7 @@ $$;
 revoke all on function public.portal_preview() from public, anon, authenticated;
 grant execute on function public.portal_preview() to anon, authenticated;
 
--- Iemand toegang geven: open portal-beheer.html, vul bij "Toegang voor DNLS" een naam in en stuur de link door die je krijgt.
+-- Iemand toegang geven: open Beheer in het sprintbord, vul bij "Toegang voor DNLS" een naam in en stuur de link door die je krijgt.
 -- Zonder die pagina kan het ook hier. Kies een lange, willekeurige code; er zit geen rem op het aantal pogingen.
 --   insert into public.portal_codes (name, code_hash)
 --   values ('Voornaam', encode(sha256(convert_to('LANGE-WILLEKEURIGE-CODE', 'UTF8')), 'hex'));
