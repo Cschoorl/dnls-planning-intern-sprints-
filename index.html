@@ -463,7 +463,7 @@ const load = { tasks: "wait", sprints: "wait", events: "wait", flows: "wait" }; 
 /* Sprints en momenten komen uit de database; er staat geen planning in de code. */
 let SP = [];
 function rebuildSprints() {
-  SP = [...sprintDocs].map(([id, d]) => ({ id, label: clean(d.label, 120) || id, title: clean(d.title, 120), start: d.start, end: d.end, doel: clean(d.doel, 1200), klaar: clean(d.klaar, 1200), gebouwd: clean(d.gebouwd, 2000), feedback: clean(d.feedback, 2000) }))
+  SP = [...sprintDocs].map(([id, d]) => ({ id, label: clean(d.label, 120) || id, title: clean(d.title, 120), start: d.start, end: d.end, doel: clean(d.doel, 1200), klaar: clean(d.klaar, 1200), gebouwd: clean(d.gebouwd, 2000), feedback: clean(d.feedback, 2000), uitleg: clean(d.uitleg, 4000), open: d.open === true }))
     .filter(s => isDate(s.start) && isDate(s.end)).sort((a, b) => pd(a.start) - pd(b.start));
 }
 function rebuildEvents() {
@@ -1415,10 +1415,11 @@ function openSprintEdit(id) {
   doel.value = s.doel; klaar.value = s.klaar;
   const gebouwd = h("textarea", { id: "s-gebouwd", placeholder: "Bijvoorbeeld: twee ontwerprichtingen voor homepage en locatiepagina" });
   const feedback = h("textarea", { id: "s-feedback", placeholder: "Bijvoorbeeld: welke richting past het best bij DNLS, en waarom?" });
-  gebouwd.value = s.gebouwd; feedback.value = s.feedback;
+  const uitleg = h("textarea", { id: "s-uitleg", rows: 7, placeholder: "Wat gaan we doen, wat levert het op en wat hebben we van DNLS nodig?" });
+  gebouwd.value = s.gebouwd; feedback.value = s.feedback; uitleg.value = s.uitleg;
   const save = () => {
     if (!isDate(start.value) || !isDate(end.value) || pd(start.value) > pd(end.value)) { toast("Controleer de datums: de start moet voor het einde liggen."); return; }
-    saveSprint(id, { title: title.value.trim() || s.title, start: start.value, end: end.value, doel: doel.value.trim(), klaar: klaar.value.trim(), gebouwd: gebouwd.value.trim(), feedback: feedback.value.trim() });
+    saveSprint(id, { title: title.value.trim() || s.title, start: start.value, end: end.value, doel: doel.value.trim(), klaar: klaar.value.trim(), gebouwd: gebouwd.value.trim(), feedback: feedback.value.trim(), uitleg: uitleg.value.trim() });
     sdlg.close();
   };
   sdlg.replaceChildren(h("div", { class: "dlg" },
@@ -1426,6 +1427,8 @@ function openSprintEdit(id) {
     h("div", { class: "fields" }, h("label", { for: "s-start" }, h("span", { class: "lbl" }, "Start"), start), h("label", { for: "s-end" }, h("span", { class: "lbl" }, "Einde"), end)),
     h("label", { class: "f", for: "s-doel" }, h("span", { class: "lbl" }, "Doel"), doel),
     h("label", { class: "f", for: "s-klaar" }, h("span", { class: "lbl" }, "Klaar als"), klaar),
+    h("div", { class: "note" }, "Uitleg voor DNLS. Staat in het klantportaal bovenaan deze sprint, zodra de sprint voor hen open is. Leeg is niet zichtbaar."),
+    h("label", { class: "f", for: "s-uitleg" }, h("span", { class: "lbl" }, "Wat gebeurt er in deze sprint"), uitleg),
     h("div", { class: "note" }, "Terugblik voor DNLS. Vul dit in rond de feedbacksessie; het staat dan bovenaan deze sprint in het klantportaal. Leeg is niet zichtbaar."),
     h("label", { class: "f", for: "s-gebouwd" }, h("span", { class: "lbl" }, "Wat hebben we gebouwd"), gebouwd),
     h("label", { class: "f", for: "s-feedback" }, h("span", { class: "lbl" }, "Waar willen we feedback op"), feedback),
@@ -1468,7 +1471,7 @@ async function sha256hex(text) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 function buildBeheer() {
-  bh.lists = { fb: h("div", { class: "b-list", id: "b-fb" }), acc: h("div", { class: "b-list", id: "b-acc" }), posts: h("div", { class: "b-list", id: "b-posts" }) };
+  bh.lists = { sprints: h("div", { class: "b-list", id: "b-sprints" }), fb: h("div", { class: "b-list", id: "b-fb" }), acc: h("div", { class: "b-list", id: "b-acc" }), posts: h("div", { class: "b-list", id: "b-posts" }) };
   const lbl = (text, field) => h("label", null, h("span", { class: "lbl" }, text), field);
 
   const name = h("input", { type: "text", id: "b-name", maxlength: 80, required: true, placeholder: "Voornaam" });
@@ -1522,35 +1525,50 @@ function buildBeheer() {
       h("section", { class: "panel" }, h("h3", null, "Toegang voor DNLS"),
         h("p", { class: "muted" }, "Iedereen bij DNLS krijgt een eigen link. Een account is niet nodig. Geef nooit onze teamcode."), accForm, fresh, bh.lists.acc)),
     h("div", null,
+      h("section", { class: "panel" }, h("h3", null, "Sprints voor DNLS"),
+        h("p", { class: "muted" }, "Van een sprint op slot ziet DNLS alleen de naam, titel en datums. Er gaat niets vanzelf open."), bh.lists.sprints),
       h("section", { class: "panel" }, h("h3", null, "Iets klaarzetten voor DNLS"),
         h("p", { class: "muted" }, "Een vraag, een bericht of een link. DNLS ziet het onder Berichten en feedback."), postForm),
       h("section", { class: "panel" }, h("h3", null, "Staat klaar"), bh.lists.posts)));
 }
+const seenIn = id => sortedTasks(t => t.sprint === id && t.intern !== true).length;
 const POSTS = { vraag: "Vraag aan DNLS", update: "Bericht", link: "Link of document" };
 function renderBeheer() {
   if (!bh.root) buildBeheer();
   if (!bh.root.isConnected) $("main").replaceChildren(bh.root);
   const ready = bh.state === "ok", wait = bh.state === "error" ? "Laden is niet gelukt. Ververs de pagina." : "Laden…";
   const board = sortedTasks(t => spById(t.sprint)), hid = board.filter(t => t.intern === true), open = openFb();
+  const openSp = SP.filter(s => s.open), seen = board.filter(t => t.intern !== true && spById(t.sprint).open);
   $("head").replaceChildren(
     h("div", { class: "head-main" },
       h("div", { class: "head-top" }, h("span", { class: "lbl" }, "Klantportaal"),
         h("a", { class: "btn small", href: "portal.html#voorbeeld", target: "_blank", rel: "noopener" }, "Bekijk wat DNLS ziet")),
       h("h2", null, "Beheer"),
-      h("p", { class: "doel" }, "DNLS kijkt mee op ons bord, zonder iets te kunnen aanpassen. Hier regel je wie erbij kan en lees je hun feedback.")),
+      h("p", { class: "doel" }, "DNLS kijkt mee op ons bord, zonder iets te kunnen aanpassen. Hier regel je wie erbij kan, welke sprints open staan en lees je hun feedback.")),
     h("div", { class: "stats" },
-      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Zichtbaar voor DNLS"), h("b", null, plural(board.length - hid.length, "taak", "taken")), h("small", null, hid.length ? hid.length + " op intern" : "Geen taken op intern")),
+      h("div", { class: "stat" }, h("span", { class: "lbl" }, "Zichtbaar voor DNLS"), h("b", null, plural(seen.length, "taak", "taken")), h("small", null, (openSp.length ? "In " + openSp.map(s => s.label).join(", ") : "Geen sprint open") + " · " + (hid.length || "geen") + " op intern")),
       h("div", { class: "stat" }, h("span", { class: "lbl" }, "Toegang"), h("b", null, ready ? plural(bh.codes.length, "link", "links") : "…"), h("small", null, bh.codes.map(c => c.name).join(", "))),
       h("div", { class: "stat" }, h("span", { class: "lbl" }, "Open feedback"), h("b", null, ready ? plural(open.length, "punt", "punten") : "…"), h("small", null, open.length ? "Nieuwste van " + (open[0].name || "DNLS") : ""))),
     h("div", { class: "head-more" }, fold("beheer", false, "", "Wat DNLS wel en niet ziet", h("div", { class: "more" },
       h("div", null, h("span", { class: "lbl" }, "Niet zichtbaar"),
-        h("p", null, "Wie een taak doet, notities, de tekst van onderdelen, userflows en taken op intern. Een taak verbergen: open hem op het bord en vink \"Intern\" aan."),
+        h("p", null, "De agenda, sprints op slot, wie een taak doet, notities, de tekst van onderdelen, userflows en taken op intern. Een taak verbergen: open hem op het bord en vink \"Intern\" aan."),
         hid.map(t => h("div", null, h("button", { type: "button", class: "link", onclick: () => openTask(t.id) }, str(t.title) || "Naamloze taak")))),
-      h("div", null, h("span", { class: "lbl" }, "Terugblik na een sprint"),
-        h("p", null, "Klik bij een sprint op \"Sprint bewerken\" en vul in wat we hebben gebouwd en waar we feedback op willen."))))));
+      h("div", null, h("span", { class: "lbl" }, "Uitleg en terugblik"),
+        h("p", null, "Klik bij een sprint op \"Sprint bewerken\". Daar staan de uitleg vooraf, en na afloop wat we hebben gebouwd en waar we feedback op willen."))))));
 
   const none = text => h("p", { class: "muted" }, ready ? text : wait);
   const about = id => { const p = bh.posts.find(x => x.id === id); return p ? p.title : id ? "Verwijderde vraag" : "Algemeen"; };
+  bh.lists.sprints.replaceChildren(...SP.map(s => {
+    const n = seenIn(s.id);
+    return h("div", { class: "b-row side-by" },
+      h("div", null, h("b", null, s.label), " ", h("span", { class: "state" + (s.open ? " now" : "") }, s.open ? "Open" : "Op slot"),
+        h("div", { class: "muted" }, (s.title ? s.title + " · " : "") + fmt(s.start) + " – " + fmt(s.end))),
+      h("button", { type: "button", class: "btn small", onclick: () => {
+        if (!confirm(s.open ? s.label + " op slot zetten? DNLS ziet dan alleen nog de naam, titel en datums."
+          : s.label + " openzetten voor DNLS? Ze zien dan " + plural(n, "taak", "taken") + " met de voortgang.")) return;
+        write("s:" + s.id, () => db.doc("sprints/" + s.id).update({ open: !s.open }));
+      } }, s.open ? "Op slot zetten" : "Openzetten"));
+  }));
   bh.lists.fb.replaceChildren(...(bh.fb.length ? bh.fb.map(f => h("div", { class: "b-row" },
     h("span", { class: "muted" }, h("b", null, f.name || "DNLS"), " · " + stamp(f.created_at) + " · " + about(f.ref)),
     h("p", null, f.body),
@@ -1781,7 +1799,7 @@ function subscribe(name, map, after) {
 /* Opslag: Supabase-tabellen achter een kleine interface (doc/collection/watch). Veldnamen in de pagina links, kolommen rechts. */
 const FIELDS = {
   tasks: { title: "title", sprint: "sprint", track: "track", status: "status", owner: "owner", subs: "subs", notes: "notes", added: "added", intern: "intern", order: "sort_order" },
-  sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar", gebouwd: "gebouwd", feedback: "feedback" },
+  sprints: { label: "label", title: "title", start: "start_date", end: "end_date", doel: "doel", klaar: "klaar", gebouwd: "gebouwd", feedback: "feedback", uitleg: "uitleg", open: "portaal_open" },
   events: { d: "day", k: "kind", t: "title", s: "detail" }
 };
 function makeStore(client, room) {

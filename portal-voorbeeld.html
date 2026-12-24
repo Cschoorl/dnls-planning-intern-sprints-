@@ -165,30 +165,6 @@ details.fold > summary:hover { color: var(--ink); }
   .side-out { margin-top: 0; }
   .content { padding: 16px 16px 96px; }
 }
-.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-items: start; }
-.month { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
-details.month > summary { display: flex; color: var(--ink); align-items: baseline; min-width: 0; }
-.m-name { min-width: 0; }
-.m-name { font-family: var(--display); font-size: 17px; font-weight: 600; }
-.month > summary .sub { margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--muted); }
-.days { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 11px; align-items: center; padding: 6px; border-radius: 12px; }
-.day.past { opacity: .5; }
-.day.demo { background: var(--accent-soft); }
-.day.upnext { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.tile { width: 44px; height: 46px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; background: var(--sunk); color: var(--muted); }
-.tile small { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
-.tile b { font-family: var(--display); font-size: 17px; font-weight: 600; }
-.day.sprint .tile b { color: var(--ink); }
-.day.link .tile, .day.feedback .tile { background: var(--accent-soft); color: var(--accent-text); }
-.day.demo .tile { background: var(--accent); color: var(--accent-ink); }
-.day .x { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.day .k { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.day.demo .k, .day.link .k, .day.feedback .k { color: var(--accent-text); }
-.day .ttl { font-weight: 500; overflow-wrap: anywhere; }
-.day.demo .ttl { font-weight: 700; }
-.day .x small { color: var(--muted); font-size: 12px; }
-.day.demo .x small { color: var(--ink); opacity: .75; }
 .gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
 .gate-card { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
 .gate-card h1 { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 0; }
@@ -197,6 +173,13 @@ details.month > summary { display: flex; color: var(--ink); align-items: baselin
 .gate-card label { display: flex; flex-direction: column; gap: 4px; }
 
 /* Alleen in het portaal */
+.sp.locked { cursor: default; }
+.sp.locked:hover { background: none; }
+.sp.locked .sp-name, .sp.locked .sp-title { color: var(--muted); }
+.lock svg { display: block; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.uitleg { border-top: 1px solid var(--line); padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; }
+.head .uitleg p { white-space: pre-line; overflow-wrap: anywhere; max-width: 76ch; line-height: 1.55; }
 .card { cursor: default; }
 .card:hover { border-color: var(--line); }
 .t { cursor: default; }
@@ -261,21 +244,19 @@ input[type="password"] { background: var(--surface); border: 1px solid var(--lin
     <main id="main"></main>
   </div>
 </div>
-<script>window.PORTAL_DEMO={"code": "dnls-voorbeeld", "name": "Voorbeeldklant", "sprints": [{"id": "s1", "label": "Sprint 1", "title": "Voorbeeld: eerste fase", "start": "2027-01-04", "end": "2027-01-17", "doel": "Aan het eind van deze sprint kiezen jullie een richting.", "klaar": "Jullie hebben een richting gekozen en we weten wat er in de volgende sprint komt.", "gebouwd": "Voorbeeld: twee ontwerprichtingen voor de homepage, en een eerste versie op de testomgeving.", "feedback": "Voorbeeld: welke richting past het best bij jullie? En mist er iets in het zoekscherm?"}, {"id": "s2", "label": "Sprint 2", "title": "Voorbeeld: tweede fase", "start": "2027-01-18", "end": "2027-01-31", "doel": "", "klaar": "", "gebouwd": "", "feedback": ""}, {"id": "s3", "label": "Sprint 3", "title": "Voorbeeld: derde fase", "start": "2027-02-01", "end": "2027-02-14", "doel": "", "klaar": "", "gebouwd": "", "feedback": ""}], "tasks": [{"sprint": "s1", "title": "Twee ontwerprichtingen uitwerken", "track": "design", "status": "done", "subs": 3, "subs_done": 3}, {"sprint": "s1", "title": "Testomgeving inrichten", "track": "dev", "status": "done", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Structuur van de gegevens bepalen", "track": "data", "status": "review", "subs": 4, "subs_done": 3}, {"sprint": "s1", "title": "Homepage bouwen", "track": "dev", "status": "doing", "subs": 5, "subs_done": 2}, {"sprint": "s1", "title": "Zoekscherm ontwerpen", "track": "design", "status": "doing", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Logo en huisstijl aanleveren", "track": "dnls", "status": "todo", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Teksten voor de homepage", "track": "overig", "status": "todo", "subs": 2, "subs_done": 0}, {"sprint": "s2", "title": "Zoeken met filters bouwen", "track": "dev", "status": "todo", "subs": 4, "subs_done": 0}, {"sprint": "s2", "title": "Detailpagina ontwerpen", "track": "design", "status": "todo", "subs": 0, "subs_done": 0}, {"sprint": "s2", "title": "Gegevens overzetten naar de testomgeving", "track": "data", "status": "todo", "subs": 3, "subs_done": 0}], "events": [{"day": "2027-01-12", "kind": "demo", "title": "Demo 1: twee voorbeeldrichtingen", "detail": ""}, {"day": "2027-01-15", "kind": "feedback", "title": "Feedback op de voorbeeldrichtingen", "detail": ""}, {"day": "2027-01-26", "kind": "demo", "title": "Demo 2: voorbeeld van de volgende sprint", "detail": ""}], "vragen": [{"id": "v1", "title": "Keuze voor voorbeeldrichting A of B", "body": "Welke richting spreekt het meest aan? Een korte reactie is genoeg.", "due": "2027-01-15", "created_at": "2026-12-23T12:00:00Z", "answers": []}], "posts": [{"kind": "update", "title": "", "url": "", "created_at": "2026-12-23T12:00:00Z", "body": "Dit is een voorbeeldbericht. Zo ziet een update aan de klant eruit."}]};</script>
+<script>window.PORTAL_DEMO={"code": "dnls-voorbeeld", "name": "Voorbeeldklant", "sprints": [{"id": "s1", "label": "Sprint 1", "title": "Voorbeeld: eerste fase", "start": "2027-01-04", "end": "2027-01-17", "doel": "Aan het eind van deze sprint kiezen jullie een richting.", "klaar": "Jullie hebben een richting gekozen en we weten wat er in de volgende sprint komt.", "gebouwd": "Voorbeeld: twee ontwerprichtingen voor de homepage, en een eerste versie op de testomgeving.", "feedback": "Voorbeeld: welke richting past het best bij jullie? En mist er iets in het zoekscherm?", "open": true, "uitleg": "Voorbeeld: in deze sprint leggen we de basis. We werken twee ontwerprichtingen uit en zetten de testomgeving klaar.\n\nAan het eind bekijken we samen beide richtingen en kiezen jullie er een."}, {"id": "s2", "label": "Sprint 2", "title": "Voorbeeld: tweede fase", "start": "2027-01-18", "end": "2027-01-31", "open": false}, {"id": "s3", "label": "Sprint 3", "title": "Voorbeeld: derde fase", "start": "2027-02-01", "end": "2027-02-14", "open": false}], "tasks": [{"sprint": "s1", "title": "Twee ontwerprichtingen uitwerken", "track": "design", "status": "done", "subs": 3, "subs_done": 3}, {"sprint": "s1", "title": "Testomgeving inrichten", "track": "dev", "status": "done", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Structuur van de gegevens bepalen", "track": "data", "status": "review", "subs": 4, "subs_done": 3}, {"sprint": "s1", "title": "Homepage bouwen", "track": "dev", "status": "doing", "subs": 5, "subs_done": 2}, {"sprint": "s1", "title": "Zoekscherm ontwerpen", "track": "design", "status": "doing", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Logo en huisstijl aanleveren", "track": "dnls", "status": "todo", "subs": 0, "subs_done": 0}, {"sprint": "s1", "title": "Teksten voor de homepage", "track": "overig", "status": "todo", "subs": 2, "subs_done": 0}], "events": [{"day": "2027-01-12", "kind": "demo", "title": "Demo 1: twee voorbeeldrichtingen", "detail": ""}, {"day": "2027-01-15", "kind": "feedback", "title": "Feedback op de voorbeeldrichtingen", "detail": ""}], "vragen": [{"id": "v1", "title": "Keuze voor voorbeeldrichting A of B", "body": "Welke richting spreekt het meest aan? Een korte reactie is genoeg.", "due": "2027-01-15", "created_at": "2026-12-23T12:00:00Z", "answers": []}], "posts": [{"kind": "update", "title": "", "url": "", "created_at": "2026-12-23T12:00:00Z", "body": "Dit is een voorbeeldbericht. Zo ziet een update aan de klant eruit."}]};</script>
 <script>
 /* Klantportaal: het sprintbord zoals het team het ziet, alleen om te lezen. Deze pagina bevat geen gegevens en geen regels
    over wat zichtbaar is: dat bepaalt de database (portal_overview in supabase/portal.sql). Namen, notities en interne taken
    komen daar niet uit. De klant opent het portaal met een persoonlijke toegangscode, meestal via een link met #code=… erachter.
    Met #voorbeeld ziet het team hetzelfde beeld, met de teamcode van het sprintbord. */
 const CFG = window.SPRINTBORD_CONFIG || {}, DEMO = window.PORTAL_DEMO, PREVIEW = location.hash === "#voorbeeld";
-const KINDS = { link: "Wij sturen de link", demo: "Demo of test samen", feedback: "Jullie feedback uiterlijk", sprint: "Sprint" };
-const MONTHS_FULL = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Juli", "Augustus", "September", "Oktober", "November", "December"];
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const DAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const TRACKS = { design: "Design", dev: "Ontwikkeling", data: "Data", dnls: "Nodig van DNLS", overig: "Overig" };
 const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
 const STATE = { now: "Loopt nu", past: "Afgerond", next: "Gepland" };
-const VIEWS = { bord: "Bord", agenda: "Agenda", contact: "Berichten en feedback" };
+const VIEWS = { bord: "Bord", contact: "Berichten en feedback" };
 const KEY = "dnls.portaal.code";
 
 const $ = id => document.getElementById(id);
@@ -322,21 +303,31 @@ function go(view, sprint) { ui.view = view; if (sprint) ui.sprint = sprint; rend
 /* De gegevens uit de database in dezelfde vorm als het bord ze gebruikt. Onbekende of kapotte rijen vallen af. */
 function take(data) {
   SP = list(data.sprints).filter(s => s && isDate(s.start) && isDate(s.end)).map(s => ({ id: String(s.id), label: str(s.label) || String(s.id), title: str(s.title),
-    start: s.start, end: s.end, doel: str(s.doel), klaar: str(s.klaar), gebouwd: str(s.gebouwd).trim(), feedback: str(s.feedback).trim() }))
+    start: s.start, end: s.end, open: s.open === true, doel: str(s.doel), klaar: str(s.klaar), uitleg: str(s.uitleg).trim(), gebouwd: str(s.gebouwd).trim(), feedback: str(s.feedback).trim() }))
     .sort((a, b) => pd(a.start) - pd(b.start));
   TASKS = list(data.tasks).filter(t => t && spById(String(t.sprint))).map(t => ({ sprint: String(t.sprint), title: str(t.title), track: t.track, status: t.status,
     subs: Number(t.subs) || 0, subsDone: Number(t.subs_done) || 0 }));
-  EVENTS = list(data.events).filter(e => e && isDate(e.day)).map(e => ({ d: e.day, k: KINDS[e.kind] && e.kind !== "sprint" ? e.kind : "link", t: str(e.title), s: str(e.detail) }));
+  EVENTS = list(data.events).filter(e => e && isDate(e.day)).map(e => ({ d: e.day, k: e.kind, t: str(e.title) }));
   POSTS = list(data.posts); VRAGEN = list(data.vragen);
-  if (!ui.sprint || !spById(ui.sprint)) { const cur = SP.find(s => today <= pd(s.end)) || SP[SP.length - 1]; ui.sprint = cur ? cur.id : null; }
+  const open = SP.filter(s => s.open);
+  if (!open.some(s => s.id === ui.sprint)) { const cur = open.find(s => today <= pd(s.end)) || open[open.length - 1]; ui.sprint = cur ? cur.id : null; }
 }
 
 function renderTabs() {
   $("tabs").replaceChildren(...Object.keys(VIEWS).map(v => h("button", { type: "button", "aria-pressed": String(ui.view === v), onclick: () => go(v) },
     VIEWS[v], v === "contact" && VRAGEN.length ? h("span", { class: "cnt", title: "Vragen aan jullie" }, VRAGEN.length) : null)));
 }
+/* Een sprint op slot toont alleen naam, titel en datums; meer geeft de database er ook niet over door. */
+function lockIcon() {
+  const i = h("span", { class: "lock", "aria-hidden": "true" });
+  i.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>';
+  return i;
+}
 function renderStrip() {
   $("strip").replaceChildren(...SP.map(s => {
+    if (!s.open) return h("div", { class: "sp locked", title: s.label + " is nog niet open" },
+      h("span", { class: "sp-name" }, s.label), h("span", { class: "cnt" }, lockIcon(), h("span", { class: "vh" }, "Nog niet open")),
+      h("span", { class: "sp-title" }, s.title), h("span", { class: "sp-dates" }, fmt(s.start) + " – " + fmt(s.end)));
     const all = tasksOf(s.id), done = all.filter(t => stOf(t) === "done").length, state = sprintState(s);
     return h("button", { type: "button", class: "sp " + state, "aria-pressed": String(ui.view === "bord" && ui.sprint === s.id),
       title: s.label + (s.title ? ": " + s.title : "") + " · " + STATE[state], onclick: () => go("bord", s.id) },
@@ -350,8 +341,6 @@ function renderStrip() {
 function renderHead() {
   const head = $("head"), s = spById(ui.sprint);
   head.hidden = false;
-  if (ui.view === "agenda") return head.replaceChildren(h("div", { class: "head-main" }, h("h2", null, "Agenda"),
-    h("p", { class: "doel" }, "Oranje is een demo of test samen met ons. Lichtoranje is een deadline: wij sturen een link, of we hebben jullie feedback nodig.")));
   if (ui.view === "contact") return head.replaceChildren(h("div", { class: "head-main" }, h("h2", null, "Berichten en feedback"),
     h("p", { class: "doel" }, "Vragen van ons aan jullie, het laatste nieuws en ruimte voor jullie feedback.")));
   if (!s) { head.hidden = true; return; }
@@ -375,6 +364,7 @@ function renderHead() {
         h("b", null, fmt(s.start) + " – " + fmt(s.end)), h("small", null, left)),
       h("div", { class: "stat" }, h("span", { class: "lbl" }, "Eerstvolgende moment"),
         h("b", null, up ? fmtDay(up.d) : "Geen"), h("small", null, up ? up.t : ev.length ? "Alle momenten van deze sprint zijn geweest" : "Geen momenten in deze sprint"))),
+    s.uitleg ? h("div", { class: "uitleg" }, h("span", { class: "lbl" }, "Wat gebeurt er in deze sprint"), h("p", null, s.uitleg)) : null,
     /* Terugblik na de sprint: wat er gebouwd is en waar het team feedback op wil. */
     s.gebouwd || s.feedback ? h("div", { class: "recap" },
       s.gebouwd ? h("div", null, h("span", { class: "lbl" }, "Dit hebben we gebouwd"), h("p", null, s.gebouwd)) : null,
@@ -389,7 +379,7 @@ function renderHead() {
 
 /* Bord: per status een kolom, daarbinnen de taken gegroepeerd per spoor. Alleen lezen: geen namen, niets aan te klikken. */
 function renderBoard() {
-  if (!SP.length) return h("div", { class: "empty" }, "De planning komt hier te staan.");
+  if (!ui.sprint) return h("div", { class: "empty" }, SP.length ? "Er is nog geen sprint open. Zodra we beginnen, zie je hier de taken." : "De planning komt hier te staan.");
   const all = tasksOf(ui.sprint);
   if (!all.length) return h("div", { class: "empty" }, "Voor deze sprint staan er nog geen taken klaar.");
   return h("div", { class: "board" }, Object.keys(STATUS).map(st => {
@@ -408,30 +398,6 @@ function renderBoard() {
           : h("div", { class: "empty" }, "Geen taken"),
         capped ? h("button", { type: "button", class: "showmore", onclick: () => { ui.fold[key] = !openAll; render(); } },
           openAll ? "Minder tonen" : "Toon nog " + (items.length - limit)) : null));
-  }));
-}
-function renderAgenda() {
-  const rows = EVENTS.map(e => Object.assign({}, e)).concat(SP.map(s => ({ d: s.start, k: "sprint", t: "Start " + s.label.toLowerCase() + (s.title ? ": " + s.title : ""), first: true })));
-  if (!rows.length) return h("div", { class: "empty" }, "Er staat nog niets gepland.");
-  rows.sort((a, b) => pd(a.d) - pd(b.d) || (a.first ? -1 : 1));
-  const next = rows.find(r => pd(r.d) >= today && r.k !== "sprint");
-  const groups = new Map();
-  for (const r of rows) {
-    const d = pd(r.d), key = d.getFullYear() + "-" + d.getMonth();
-    if (!groups.has(key)) groups.set(key, { name: MONTHS_FULL[d.getMonth()] + " " + d.getFullYear(), rows: [] });
-    groups.get(key).rows.push(r);
-  }
-  return h("div", { class: "months" }, [...groups].map(([key, g]) => {
-    const allPast = g.rows.every(r => pd(r.d) < today), demos = g.rows.filter(r => r.k === "demo").length;
-    return fold("m:" + key, !allPast, "month",
-      [h("span", { class: "m-name" }, g.name), h("span", { class: "sub" }, demos ? demos + (demos === 1 ? " demo" : " demo's") : "")],
-      h("div", { class: "days" }, g.rows.map(r => {
-        const d = pd(r.d);
-        return h("div", { class: "day " + r.k + (d < today ? " past" : "") + (r === next ? " upnext" : "") },
-          h("span", { class: "tile" }, h("small", null, DAYS[d.getDay()]), h("b", null, d.getDate())),
-          h("span", { class: "x" }, h("span", { class: "k" }, (r === next ? "Eerstvolgende · " : "") + KINDS[r.k]),
-            h("span", { class: "ttl" }, r.t), r.s ? h("small", null, r.s) : null));
-      })));
   }));
 }
 
@@ -478,7 +444,7 @@ function renderContact() {
 
 function render() {
   renderTabs(); renderStrip(); renderHead();
-  $("main").replaceChildren(ui.view === "agenda" ? renderAgenda() : ui.view === "contact" ? renderContact() : renderBoard());
+  $("main").replaceChildren(ui.view === "contact" ? renderContact() : renderBoard());
   const b = $("banner"); b.hidden = !(PREVIEW || DEMO);
   b.textContent = DEMO ? "Voorbeeld met verzonnen teksten. Niet gekoppeld aan het sprintbord." : "Voorbeeld voor het team: precies dit ziet DNLS na het openen.";
   $("logout").hidden = !!(PREVIEW || DEMO);

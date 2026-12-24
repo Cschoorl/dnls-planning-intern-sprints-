@@ -59,6 +59,17 @@ create table if not exists public.sprints (
 -- Voor een bestaande database: de kolommen van de terugblik toevoegen.
 alter table public.sprints add column if not exists gebouwd text not null default '';
 alter table public.sprints add column if not exists feedback text not null default '';
+-- Uitleg voor de klant, en of een sprint voor de klant open staat. Een nieuwe sprint begint op slot.
+-- Alleen de eerste keer: sprints die al begonnen zijn, gaan open. Daarna zet het team ze zelf open, onder Beheer in het sprintbord.
+alter table public.sprints add column if not exists uitleg text not null default '';
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'sprints' and column_name = 'portaal_open') then
+    alter table public.sprints add column portaal_open boolean not null default false;
+    update public.sprints set portaal_open = true where start_date <= current_date;
+  end if;
+end;
+$$;
 
 create table if not exists public.events (
   id     text primary key,

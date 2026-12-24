@@ -5,11 +5,23 @@
 -- de tabellen van het bord. De code is een andere dan de teamcode en geeft alleen toegang tot portal_overview().
 -- Die functie geeft het sprintbord terug zoals het team het ziet, maar alleen om te lezen en zonder:
 -- eigenaren, notities, de tekst van onderdelen, userflows en taken die op "intern" staan.
+-- Van een sprint die nog op slot staat, gaan alleen naam, titel en datums mee.
 
 -- Kolommen op het bord die het portaal gebruikt (staan ook in schema.sql).
 alter table public.tasks add column if not exists intern boolean not null default false;
 alter table public.sprints add column if not exists gebouwd text not null default '';
 alter table public.sprints add column if not exists feedback text not null default '';
+-- Uitleg voor de klant, en of een sprint voor de klant open staat. Een nieuwe sprint begint op slot.
+-- Alleen de eerste keer: sprints die al begonnen zijn, gaan open. Daarna zet het team ze zelf open, onder Beheer in het sprintbord.
+alter table public.sprints add column if not exists uitleg text not null default '';
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'sprints' and column_name = 'portaal_open') then
+    alter table public.sprints add column portaal_open boolean not null default false;
+    update public.sprints set portaal_open = true where start_date <= current_date;
+  end if;
+end;
+$$;
 
 -- Wie het portaal mag openen: per persoon een eigen code. Hier staat alleen de hash; de code zelf staat nergens.
 -- Het team maakt codes aan en trekt ze in in het sprintbord onder Beheer. Een klant kan deze tabel niet lezen.
@@ -101,9 +113,10 @@ as $$
   select jsonb_build_object(
     'sprints', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id', s.id, 'label', s.label, 'title', s.title, 'start', s.start_date, 'end', s.end_date,
-        'doel', s.doel, 'klaar', s.klaar, 'gebouwd', s.gebouwd, 'feedback', s.feedback
-      ) order by s.start_date)
+        'id', s.id, 'label', s.label, 'title', s.title, 'start', s.start_date, 'end', s.end_date, 'open', s.portaal_open
+      ) || case when s.portaal_open then jsonb_build_object(
+        'doel', s.doel, 'klaar', s.klaar, 'uitleg', s.uitleg, 'gebouwd', s.gebouwd, 'feedback', s.feedback
+      ) else '{}'::jsonb end order by s.start_date)
       from public.sprints s), '[]'::jsonb),
     'tasks', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -114,10 +127,11 @@ as $$
       ) order by t.sort_order, t.title)
       from public.tasks t
       join public.sprints s on s.id = t.sprint
-      where not t.intern), '[]'::jsonb),
+      where s.portaal_open and not t.intern), '[]'::jsonb),
     'events', coalesce((
       select jsonb_agg(jsonb_build_object('day', e.day, 'kind', e.kind, 'title', e.title, 'detail', e.detail) order by e.day)
-      from public.events e), '[]'::jsonb),
+      from public.events e
+      where exists (select 1 from public.sprints s where s.portaal_open and e.day between s.start_date and s.end_date)), '[]'::jsonb),
     'posts', coalesce((
       select jsonb_agg(jsonb_build_object(
         'kind', p.kind, 'title', p.title, 'body', p.body, 'url', p.url, 'created_at', p.created_at

@@ -78,11 +78,14 @@ De beginversie staat in `flows.json`. Alles wat iemand aanpast, staat als eigen 
 
 ## Klantportaal
 
-Op `portal.html` ziet DNLS het sprintbord zoals het team het ziet: alle sprints met doel en voortgang, de taken per status, en de agenda. Alleen om te lezen. Er is een extra tabblad "Berichten en feedback", waar DNLS op vragen reageert en feedback stuurt.
+Op `portal.html` ziet DNLS het sprintbord zoals het team het ziet: de sprints die open staan, met uitleg, voortgang en de taken per status. Alleen om te lezen. Er is een extra pagina "Berichten en feedback", waar DNLS op vragen reageert en feedback stuurt. De agenda staat er niet in; per open sprint zien ze wel de momenten van die sprint.
 
-**Wat DNLS niet ziet:** wie een taak doet, notities, de tekst van onderdelen (wel hoeveel er klaar zijn), userflows en taken die op "Intern" staan. De database bepaalt dat in de functie `portal_data()`; de pagina krijgt die gegevens nooit binnen. Verder is alles op het bord meteen zichtbaar, ook nieuwe taken en gewijzigde titels.
+**Sprints op slot.** Van een sprint die nog niet open staat, ziet DNLS alleen naam, titel en datums. Het team zet een sprint open onder "Beheer" > "Sprints voor DNLS"; er gaat niets vanzelf open.
+
+**Wat DNLS niet ziet:** wie een taak doet, notities, de tekst van onderdelen (wel hoeveel er klaar zijn), userflows en taken die op "Intern" staan. De database bepaalt dat in de functie `portal_data()`; de pagina krijgt die gegevens nooit binnen. Verder is alles in een open sprint meteen zichtbaar, ook nieuwe taken en gewijzigde titels.
 
 - **Een taak verbergen:** open de taak op het bord en vink "Intern" aan. Op ons bord krijgt de kaart het label "Intern".
+- **Uitleg vooraf:** vul bij "Sprint bewerken" in wat er in de sprint gebeurt. Dat staat bovenaan die sprint in het portaal.
 - **Terugblik na een sprint:** klik op het bord op "Sprint bewerken" en vul "Wat hebben we gebouwd" en "Waar willen we feedback op" in. Dat staat dan bovenaan die sprint in het portaal. Leeg is niet zichtbaar.
 - **Meekijken:** `portal.html#voorbeeld` toont precies wat DNLS ziet, in een browser waar het bord al open is geweest.
 
