@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>DNLS Portaal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=Open+Sans:wght@400;600;700&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --tint: #ecf5f8; --line: #cfdde2; --ink: #101010; --muted: #4d5557;
+  --accent: #ff713e; --accent-soft: #ffe6dc; --accent-text: #b8431a; --ok: #23804a; --danger: #b3312b;
+  --display: "Rubik", "Open Sans", system-ui, sans-serif;
+  --body: "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
+button, input { font: inherit; color: inherit; }
+button, summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; }
+p, li { overflow-wrap: anywhere; }
+.wrap { width: min(1040px, 100%); margin: 0 auto; padding: 0 24px; }
+.muted { color: var(--muted); }
+.link { border: 0; background: none; padding: 4px 0; font-size: 14px; color: var(--muted); }
+.link:hover { color: var(--ink); text-decoration: underline; }
+.btn { border: 0; border-radius: 8px; background: var(--accent); color: var(--ink); font-weight: 600; padding: 11px 18px; }
+.btn:hover { background: #ff8558; }
+.btn:disabled { opacity: .55; cursor: default; }
+
+/* Inloggen */
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--tint); }
+.panel { width: min(400px, 100%); background: var(--bg); border-radius: 16px; padding: 32px 28px; display: flex; flex-direction: column; gap: 18px; }
+.panel h1 { font-size: 26px; }
+form { display: flex; flex-direction: column; gap: 14px; }
+label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; }
+input { border: 1px solid #8a9a9f; border-radius: 8px; padding: 10px 12px; width: 100%; background: var(--bg); font-weight: 400; font-size: 16px; }
+.err { color: var(--danger); font-size: 14px; }
+
+/* Kop: waar staan we nu */
+.preview { background: var(--ink); color: #fff; font-size: 14px; padding: 9px 0; }
+.hero { background: var(--tint); padding: 20px 0 40px; }
+.top { display: flex; align-items: center; gap: 20px; margin-bottom: 44px; }
+.top b { font-family: var(--display); font-weight: 600; font-size: 18px; margin-right: auto; }
+.hero h1 { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.12; max-width: 20ch; }
+.hero .lead { margin-top: 14px; font-size: 18px; max-width: 60ch; }
+.hero .when { margin-top: 10px; color: var(--muted); }
+
+/* Tijdlijn: elke sprint even breed als hij duurt */
+.line { list-style: none; margin: 38px 0 0; padding: 0; display: flex; gap: 4px; }
+.line li { flex: var(--days) 1 0; min-width: 0; }
+.track { display: block; height: 10px; background: #fff; border-radius: 3px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--accent); }
+.line li.past .track i { background: var(--ink); }
+.line .n { display: block; margin-top: 9px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.line .d { display: block; font-size: 13px; color: var(--muted); }
+.line li.next .n { font-weight: 400; }
+
+main.wrap { padding-top: 48px; padding-bottom: 80px; }
+main { display: flex; flex-direction: column; gap: 56px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.sec { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { padding: 14px 0; border-top: 1px solid var(--line); }
+.rows > li:last-child { border-bottom: 1px solid var(--line); }
+.rows b { font-weight: 600; }
+.rows p { color: var(--muted); font-size: 15px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: start; }
+.ask p { grid-column: 1 / -1; }
+.due { font-size: 14px; white-space: nowrap; background: var(--accent-soft); color: #7d2c0f; border-radius: 6px; padding: 2px 8px; }
+.due.late { background: var(--danger); color: #fff; }
+.day { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 12px; }
+.day time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.day.meet time { color: var(--accent-text); }
+.empty { color: var(--muted); }
+.post { white-space: pre-wrap; max-width: 68ch; }
+.post + .muted { font-size: 14px; }
+
+textarea { border: 1px solid #8a9a9f; border-radius: 8px; padding: 10px 12px; width: 100%; font: inherit; font-size: 16px; resize: vertical; background: var(--bg); }
+.q { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
+.q:last-child { border-bottom: 1px solid var(--line); }
+.q > b { font-weight: 600; }
+.answers { list-style: none; margin: 4px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--tint); display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.answers p { margin: 2px 0 0; color: var(--muted); white-space: pre-wrap; }
+.reply { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; }
+.reply-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.reply-foot p { margin: 0; font-size: 14px; }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; gap: 4px 16px; align-items: center; padding: 16px 0; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translate(-2px, -2px); }
+details[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+summary h3 { font-size: 17px; }
+summary .muted { font-size: 14px; }
+.in { padding: 0 0 22px; display: flex; flex-direction: column; gap: 14px; }
+.in > p { max-width: 68ch; }
+.work { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.work li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
+.st { font-size: 14px; color: var(--muted); padding-top: 1px; }
+.st.doing { color: var(--accent-text); font-weight: 600; }
+.st.done { color: var(--ok); font-weight: 600; }
+.work p { color: var(--muted); font-size: 15px; }
+.docs a { color: var(--ink); font-weight: 600; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+
+@media (max-width: 760px) {
+  .wrap { padding: 0 18px; }
+  .top { margin-bottom: 30px; gap: 14px; flex-wrap: wrap; }
+  .two { grid-template-columns: 1fr; gap: 44px; }
+  .line { flex-direction: column; gap: 12px; }
+  .line li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .line .n { margin: 0; }
+  .track { height: 8px; }
+  main.wrap { padding-top: 36px; }
+  main { gap: 44px; }
+}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <div class="panel">
+    <h1>DNLS Portaal</h1>
+    <p id="msg" class="muted" role="status">Even laden…</p>
+    <form id="login" hidden>
+      <label>Toegangscode<input type="password" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+      <p class="err" id="err" role="alert" hidden></p>
+      <button class="btn" id="go">Openen</button>
+      <p class="muted" style="font-size:14px">Je hebt van ons een persoonlijke link gekregen. Open die, of vul hier de code uit die link in. Code kwijt? Laat het ons weten.</p>
+    </form>
+  </div>
+</div>
+<div id="page" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script>
+/* Klantportaal. Deze pagina bevat geen gegevens en geen regels over wat zichtbaar is: dat bepaalt de database
+   (portal_overview in supabase/portal.sql). De klant opent het portaal met een persoonlijke toegangscode, meestal via
+   een link met #code=… erachter. Met #voorbeeld ziet het team hetzelfde beeld, met de teamcode van het sprintbord. */
+const CFG = window.SPRINTBORD_CONFIG || {}, DEMO = window.PORTAL_DEMO, PREVIEW = location.hash === "#voorbeeld";
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const pd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const MND = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+const DAG = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+const kort = d => d.getDate() + " " + MND[d.getMonth()].slice(0, 3).replace("maa", "mrt"), lang = d => d.getDate() + " " + MND[d.getMonth()];
+const days = (a, b) => Math.round((b - a) / 864e5);
+const STATUS = { todo: "Gepland", doing: "Bezig", done: "Klaar" };
+const KEY = "dnls.portaal.code";
+let sb = null, shown = "", flash = null;
+const openState = {};
+
+function screen(text, form) {
+  shown = ""; $("page").hidden = true; $("gate").hidden = false;
+  $("msg").textContent = text; $("login").hidden = !form;
+}
+
+function render(data) {
+  const n = new Date(), today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  const sprints = data.sprints.map(s => ({ ...s, a: pd(s.start), b: pd(s.end) }));
+  const state = s => today > s.b ? "past" : today >= s.a ? "now" : "next";
+  const name = s => s.label + (s.title ? ": " + s.title : "");
+  const inline = s => name(s).replace(/^[A-Z]/, c => c.toLowerCase());
+  const now = sprints.find(s => state(s) === "now"), next = sprints.find(s => state(s) === "next");
+  const focus = now || next;
+  const work = data.tasks.filter(t => !t.for_client), asks = data.tasks.filter(t => t.for_client);
+  const openAsks = asks.filter(t => t.status !== "done").sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+  const coming = data.events.filter(e => pd(e.day) >= today);
+  const vragen = data.vragen || [];
+  const updates = data.posts.filter(p => p.kind === "update" && p.body), docs = data.posts.filter(p => p.kind === "link" && /^https:\/\//.test(p.url));
+  const count = s => { const l = work.filter(t => t.sprint === s.id); return l.length ? l.filter(t => t.status === "done").length + " van " + l.length + " klaar" : ""; };
+
+  const head = !sprints.length ? h("h1", null, "De planning komt hier te staan")
+    : now ? h("h1", null, "We werken aan " + inline(now)) : next ? h("h1", null, "We beginnen op " + lang(next.a) + " met " + inline(next)) : h("h1", null, "Alle sprints zijn afgerond");
+  const left = now ? days(today, now.b) : 0;
+
+  const hero = h("header", { class: "hero" }, h("div", { class: "wrap" },
+    h("div", { class: "top" }, h("b", null, "DNLS Portaal"),
+      PREVIEW || DEMO ? null : h("button", { type: "button", class: "link", onclick: logout }, "Uitloggen")),
+    head,
+    focus && focus.note ? h("p", { class: "lead" }, focus.note) : null,
+    now ? h("p", { class: "when" }, "Loopt t/m " + lang(now.b) + (left === 0 ? ", vandaag is de laatste dag." : ", nog " + left + (left === 1 ? " dag." : " dagen."))) : null,
+    sprints.length ? h("ol", { class: "line", "aria-label": "Planning" }, sprints.map(s => {
+      const len = days(s.a, s.b) + 1, st = state(s), pct = st === "past" ? 100 : st === "now" ? Math.round((days(s.a, today) + 1) / len * 100) : 0;
+      return h("li", { class: st, style: "--days:" + len, "aria-current": st === "now" ? "step" : null },
+        h("span", { class: "track", "aria-hidden": "true" }, h("i", { style: "width:" + pct + "%" })), h("span", { class: "n" }, s.label), h("span", { class: "d" }, "t/m " + kort(s.b)));
+    })) : null));
+
+  const askSec = h("section", { class: "sec" }, h("h2", null, "Dit hebben we van jullie nodig"),
+    openAsks.length ? h("ul", { class: "rows" }, openAsks.map(t => h("li", { class: "ask" }, h("b", null, t.title),
+      t.due ? h("span", { class: "due" + (pd(t.due) < today ? " late" : "") }, "uiterlijk " + lang(pd(t.due))) : null, t.note ? h("p", null, t.note) : null)))
+      : h("p", { class: "empty" }, "Op dit moment niets."));
+  const daySec = h("section", { class: "sec" }, h("h2", null, "Afspraken en deadlines"),
+    coming.length ? h("ul", { class: "rows" }, coming.slice(0, 5).map(e => { const d = pd(e.day);
+      return h("li", { class: "day" + (e.kind === "demo" ? " meet" : "") }, h("time", { datetime: e.day }, DAG[d.getDay()] + " " + kort(d)), h("div", null, h("b", null, e.title), e.note ? h("p", null, e.note) : null)); }))
+      : h("p", { class: "empty" }, "Er staat nog niets gepland."));
+
+  const post = p => [h("p", { class: "post" }, p.body), h("p", { class: "muted" }, lang(new Date(p.created_at)))];
+  const news = updates.length ? h("section", { class: "sec" }, h("h2", null, "Laatste bericht"), post(updates[0]),
+    updates.length > 1 ? fold("older", false, [h("h3", null, "Eerdere berichten"), h("span", { class: "muted" }, updates.length - 1)], updates.slice(1).map(p => h("div", null, post(p)))) : null) : null;
+
+  const rank = { doing: 0, todo: 1, done: 2 };
+  const plan = sprints.length ? h("section", { class: "sec" }, h("h2", null, "Wat we per sprint doen"), h("div", null, sprints.map(s => {
+    const list = work.filter(t => t.sprint === s.id).sort((a, b) => rank[a.status] - rank[b.status]);
+    return fold("s:" + s.id, s === focus, [h("h3", null, name(s)), h("span", { class: "muted" }, count(s) || kort(s.a) + " t/m " + kort(s.b))],
+      s.note && s !== focus ? h("p", null, s.note) : null,
+      list.length ? h("ul", { class: "work" }, list.map(t => h("li", null, h("span", { class: "st " + t.status }, STATUS[t.status]), h("div", null, t.title, t.note ? h("p", null, t.note) : null))))
+        : h("p", { class: "empty" }, "De onderdelen van deze sprint volgen nog."));
+  }))) : null;
+  const doc = docs.length ? h("section", { class: "sec docs" }, h("h2", null, "Documenten en links"),
+    h("ul", { class: "rows" }, docs.map(p => h("li", null, h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer" }, p.title || p.url), p.body ? h("p", null, p.body) : null)))) : null;
+
+  /* Vragen van het team en feedback van DNLS. Het portaal stuurt alleen; het team leest de feedback in het beheer. */
+  const sendFb = async (ref, text, btn, note) => {
+    const body = text.value.trim(); if (!body) { note.textContent = "Schrijf eerst iets."; return; }
+    if (DEMO || !sb) { note.textContent = "Voorbeeld: in de echte versie gaat dit naar het team."; return; }
+    btn.disabled = true; note.textContent = "Versturen…";
+    const { error } = await sb.rpc("portal_feedback_send", { p_ref: ref, p_body: body });
+    btn.disabled = false;
+    if (error) { note.textContent = "Versturen lukt nu niet. Probeer het later opnieuw."; return; }
+    text.value = ""; flash = { ref, text: "Verstuurd. Dank je wel, het team leest het." };
+    shown = ""; loadPage();
+  };
+  const vraagSec = vragen.length ? h("section", { class: "sec" }, h("h2", null, "Vragen aan jullie"),
+    vragen.map(v => {
+      const text = h("textarea", { rows: 3, "aria-label": "Jullie reactie op: " + v.title, placeholder: "Jullie reactie" });
+      const note = h("p", { class: "muted", role: "status" }, flash && flash.ref === v.id ? flash.text : "");
+      const btn = h("button", { class: "btn", type: "button" }, "Versturen");
+      btn.addEventListener("click", () => sendFb(v.id, text, btn, note));
+      return h("div", { class: "q" }, h("b", null, v.title),
+        v.due ? h("span", { class: "due" }, "uiterlijk " + lang(pd(v.due))) : null,
+        v.body ? h("p", null, v.body) : null,
+        (v.answers || []).length ? h("ul", { class: "answers" }, v.answers.map(a => h("li", null, h("b", null, a.mine ? "Jij" : a.name || "DNLS"), " · " + kort(new Date(a.created_at)), h("p", null, a.body)))) : null,
+        h("label", { class: "reply" }, h("span", { class: "lbl" }, "Reactie"), text),
+        h("div", { class: "reply-foot" }, btn, note));
+    })) : null;
+  const gText = h("textarea", { rows: 4, "aria-label": "Algemene feedback", placeholder: "Wat wil je kwijt aan het team?" });
+  const gNote = h("p", { class: "muted", role: "status" }, flash && flash.ref === "" ? flash.text : "");
+  const gBtn = h("button", { class: "btn", type: "button" }, "Feedback versturen");
+  gBtn.addEventListener("click", () => sendFb("", gText, gBtn, gNote));
+  const fbSec = h("section", { class: "sec", id: "feedback" }, h("h2", null, "Feedback"),
+    h("p", { class: "muted" }, "Iets opvallends, een vraag of een wens? Laat het hier achter. Het team leest het en reageert."),
+    h("label", { class: "reply" }, h("span", { class: "lbl" }, "Feedback"), gText),
+    h("div", { class: "reply-foot" }, gBtn, gNote));
+  flash = null;
+
+  $("page").replaceChildren(...[
+    PREVIEW || DEMO ? h("div", { class: "preview" }, h("div", { class: "wrap" }, DEMO ? "Voorbeeld met tekstvoorstellen. Dit is nog niet gekoppeld aan het sprintbord." : "Voorbeeld voor het team: precies dit ziet DNLS na het openen.")) : null,
+    hero, h("main", { class: "wrap" }, h("div", { class: "two" }, askSec, daySec), vraagSec, news, plan, doc, fbSec)].filter(Boolean));
+  $("gate").hidden = true; $("page").hidden = false;
+}
+function fold(key, open, summary, ...kids) {
+  const d = h("details", null, h("summary", null, summary), h("div", { class: "in" }, ...kids));
+  d.open = key in openState ? openState[key] : open;
+  d.addEventListener("toggle", () => { openState[key] = d.open; });
+  return d;
+}
+
+const client = headers => window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { headers } });
+const forget = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+
+/* Geeft "ok", "denied" (geen of een ongeldige code) of "error" (database niet bereikbaar) terug. */
+async function loadPage() {
+  const { data, error } = await sb.rpc(PREVIEW ? "portal_preview" : "portal_overview");
+  if (error) {
+    if (!shown) screen("Het portaal is nu niet bereikbaar. Probeer het later opnieuw.", false); // bij een korte storing blijft staan wat er staat
+    return "error";
+  }
+  if (!data) {
+    if (PREVIEW) screen("Open eerst het sprintbord met de teamcode. Daarna werkt dit voorbeeld.");
+    else { forget(); screen("Vul de toegangscode in die je van ons hebt gekregen.", true); }
+    return "denied";
+  }
+  const key = JSON.stringify(data);
+  if (key !== shown) { shown = key; render(data); }
+  return "ok";
+}
+function enter(code) {
+  try { localStorage.setItem(KEY, code); } catch (e) {}
+  sb = client({ "x-portal-code": code });
+  return loadPage();
+}
+function logout() { forget(); location.reload(); }
+
+$("login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("code").value.trim(); if (!code) return;
+  $("code").value = ""; $("err").hidden = true;
+  if (DEMO) {
+    if (code !== DEMO.code) return refuse("denied");
+    try { sessionStorage.setItem("demo-ok", "1"); } catch (x) {}
+    return render(DEMO);
+  }
+  $("go").disabled = true;
+  const result = await enter(code);
+  $("go").disabled = false;
+  if (result !== "ok") refuse(result);
+});
+function refuse(result) {
+  $("login").hidden = false;
+  $("err").textContent = result === "denied" ? "Die code klopt niet. Controleer de link die je van ons hebt gekregen." : "Openen lukt nu niet. Probeer het later opnieuw.";
+  $("err").hidden = false;
+}
+window.addEventListener("hashchange", () => location.reload());
+
+(async () => {
+  if (DEMO) {
+    /* Voorbeeldpagina: de stap met de toegangscode is nagebootst. De code staat in de broncode en beschermt niets. */
+    let ok = !DEMO.code; try { ok = ok || sessionStorage.getItem("demo-ok") === "1"; } catch (e) {}
+    return ok ? render(DEMO) : screen("Vul de toegangscode in die je van ons hebt gekregen.", true);
+  }
+  if (!CFG.supabaseUrl || !window.supabase) return screen("Het portaal is nu niet bereikbaar. Probeer het later opnieuw.");
+  if (PREVIEW) {
+    let code = ""; try { code = localStorage.getItem("dnls.code") || ""; } catch (e) {}
+    sb = client({ "x-team-code": code });
+    await loadPage();
+  } else {
+    /* Een link met #code=… vult de code vanzelf in. Daarna verdwijnt hij uit de adresbalk en onthoudt de browser hem. */
+    let code = "";
+    const m = /^#code=(.+)$/.exec(location.hash);
+    if (m) { try { code = decodeURIComponent(m[1]).trim(); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); }
+    if (!code) { try { code = localStorage.getItem(KEY) || ""; } catch (e) {} }
+    if (code) { if (await enter(code) === "denied") refuse("denied"); } else screen("Vul de toegangscode in die je van ons hebt gekregen.", true);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && shown) loadPage(); });
+})();
+</script>
+</body>
+</html>

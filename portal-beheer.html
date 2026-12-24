@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Beheer klantportaal</title>
+<style>
+:root { --bg:#f7fafb; --surface:#fff; --line:#cfdde2; --ink:#101010; --muted:#4d5557; --accent:#ff713e; --accent-text:#b8431a; --tint:#ecf5f8; --ok:#23804a; --danger:#b3312b; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font: 15px/1.5 "Open Sans", system-ui, sans-serif; }
+h1 { font: 600 22px "Rubik", "Open Sans", system-ui, sans-serif; margin:0; }
+h2 { font: 600 18px "Rubik", "Open Sans", system-ui, sans-serif; margin:0 0 10px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor:pointer; }
+input[type=text], input[type=password], input[type=date], input[type=url], select, textarea { width:100%; border:1px solid #8a9a9f; border-radius:8px; padding:8px 10px; background:#fff; }
+textarea { resize: vertical; min-height: 64px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 24px 18px 80px; display:flex; flex-direction:column; gap:18px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; }
+.top { display:flex; align-items:center; gap:12px; }
+.top .x { margin-left:auto; }
+.btn { border:0; border-radius:8px; background:var(--accent); padding:8px 14px; font-weight:600; }
+.btn.ghost { background:none; border:1px solid var(--line); }
+.btn.danger { background:none; color:var(--danger); border:1px solid var(--line); }
+.btn:disabled { opacity:.5; }
+.grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.row { display:grid; grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
+.row.sub { padding-left: 22px; grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr); }
+.row.off .t { color: var(--muted); }
+.t small { display:block; color:var(--muted); font-size:12px; }
+.lbl { font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:3px; }
+.field { display:flex; flex-direction:column; gap:3px; margin-bottom:10px; }
+.msg { color:var(--muted); font-size:13px; min-height:18px; }
+.err { color:var(--danger); }
+.fb { border-top:1px solid var(--line); padding:12px 0; display:flex; flex-direction:column; gap:6px; }
+.fb .meta { color:var(--muted); font-size:13px; }
+.tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:99px; background:var(--tint); color:var(--accent-text); }
+.tag.done { background:#e4f3ea; color:var(--ok); }
+.acc-form { display:flex; gap:10px; align-items:flex-end; margin-top:10px; }
+.acc-form .field { flex:1; margin:0; }
+.acc-form input { flex:1; }
+.acc-row { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+.acc-row .meta { color:var(--muted); font-size:13px; margin-right:auto; }
+#acc { margin-top:12px; }
+[hidden] { display:none !important; }
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app" hidden>
+  <div class="top"><h1>Beheer klantportaal</h1><button class="btn ghost x" id="out" type="button">Afsluiten</button></div>
+  <p class="msg">Alles wat hier staat, is voor het team. DNLS ziet alleen wat je hier aanvinkt, en hun feedback komt hier binnen. Wijzigingen zijn direct zichtbaar in het portaal.</p>
+
+  <div class="card">
+    <h2>Zichtbaar voor DNLS</h2>
+    <p class="msg">Vink een sprint aan om hem te tonen. Een taak is alleen zichtbaar als zijn sprint ook aan staat. Status en datums komen uit het bord; de titel en toelichting hieronder zijn de tekst voor DNLS.</p>
+    <div id="vis"></div>
+  </div>
+
+  <div class="card">
+    <h2>Toegang voor DNLS</h2>
+    <p class="msg">Iedereen bij DNLS krijgt een eigen link. Daar zit een persoonlijke code in; een account of wachtwoord is niet nodig. Geef nooit de teamcode van het bord aan DNLS.</p>
+    <form id="acc-new" class="acc-form">
+      <div class="field"><span class="lbl">Naam (staat bij hun feedback)</span><input type="text" id="acc-name" maxlength="80" required></div>
+      <button class="btn" type="submit">Link maken</button>
+    </form>
+    <div id="acc-link" hidden>
+      <p class="msg"><b>Kopieer deze link nu en stuur hem persoonlijk door.</b> Hij is hierna niet meer op te vragen; maak dan een nieuwe.</p>
+      <div class="acc-form"><input type="text" id="acc-url" readonly aria-label="Persoonlijke link"><button class="btn ghost" type="button" id="acc-copy">Kopieer</button></div>
+    </div>
+    <p class="msg" id="acc-msg"></p>
+    <div id="acc"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Klaarzetten</h2>
+      <p class="msg">Een vraag aan DNLS, een bericht of een link. Concepten blijven verborgen tot je ze aanvinkt.</p>
+      <form id="new" class="field" style="margin-top:10px">
+        <div class="field"><span class="lbl">Soort</span>
+          <select id="n-kind"><option value="vraag">Vraag aan DNLS</option><option value="update">Bericht</option><option value="link">Link of document</option></select></div>
+        <div class="field"><span class="lbl">Titel</span><input type="text" id="n-title" required></div>
+        <div class="field"><span class="lbl">Tekst</span><textarea id="n-body"></textarea></div>
+        <div class="field"><span class="lbl">Adres (alleen bij link, https://)</span><input type="url" id="n-url" placeholder="https://"></div>
+        <div class="field"><span class="lbl">Graag vóór (alleen bij vraag)</span><input type="date" id="n-due"></div>
+        <label class="field" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="n-shown" checked> Direct zichtbaar</label>
+        <div><button class="btn" type="submit">Opslaan</button> <span class="msg" id="n-msg"></span></div>
+      </form>
+      <h2 style="margin-top:18px">Staat klaar</h2>
+      <div id="posts"></div>
+    </div>
+    <div class="card">
+      <h2>Feedback van DNLS</h2>
+      <p class="msg">Nieuwste eerst. Zet een punt op verwerkt als je er iets mee hebt gedaan.</p>
+      <div id="fb"></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="gate" style="max-width:380px;margin-top:80px">
+  <div class="card">
+    <h1>Beheer klantportaal</h1>
+    <p class="msg">Vul de teamcode van het sprintbord in.</p>
+    <form id="gate-form" class="field">
+      <input type="password" id="code" autocomplete="current-password" required>
+      <button class="btn" type="submit" style="margin-top:8px">Openen</button>
+      <p class="msg err" id="gate-err" hidden></p>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script>
+/* Beheer van het klantportaal. Alles loopt via de teamcode van het sprintbord (zie supabase/portal.sql en de README). */
+const CFG = window.SPRINTBORD_CONFIG || {};
+let sb = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
+let S = { sprints: [], tasks: [], events: [], items: new Map(), posts: [], fb: [], codes: [] };
+
+function client(code) {
+  return window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { "x-team-code": code } }
+  });
+}
+async function open(code) {
+  sb = client(code);
+  const { data, error } = await sb.rpc("has_access");
+  if (error || data !== true) return false;
+  try { sessionStorage.setItem("portal-beheer-code", code); } catch (e) {}
+  $("gate").classList.add("hidden"); $("app").hidden = false;
+  await load();
+  return true;
+}
+$("gate-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const ok = await open($("code").value.trim());
+  if (!ok) { $("gate-err").textContent = "Die code klopt niet."; $("gate-err").hidden = false; }
+});
+$("out").addEventListener("click", () => { try { sessionStorage.removeItem("portal-beheer-code"); } catch (e) {} location.reload(); });
+
+async function load() {
+  const [sp, ta, ev, it, po, fb, co] = await Promise.all([
+    sb.from("sprints").select("*").order("start_date"),
+    sb.from("tasks").select("*").neq("sprint", "_canvas").order("sort_order"),
+    sb.from("events").select("*").order("day"),
+    sb.from("portal_items").select("*"),
+    sb.from("portal_posts").select("*").order("created_at", { ascending: false }),
+    sb.from("portal_feedback").select("*").order("created_at", { ascending: false }),
+    sb.from("portal_codes").select("id, name, created_at").order("created_at")
+  ]);
+  const err = [sp, ta, ev, it, po, fb, co].find(x => x.error);
+  if (err) { $("vis").textContent = "Laden lukt niet: " + err.error.message; return; }
+  S = { sprints: sp.data, tasks: ta.data, events: ev.data, items: new Map(it.data.map(r => [r.id, r])), posts: po.data, fb: fb.data, codes: co.data };
+  renderVis(); renderPosts(); renderFb(); renderCodes();
+}
+
+async function saveItem(kind, ref, title, patch) {
+  const id = kind + ":" + ref, cur = S.items.get(id) || { kind, ref, shown: false, title, note: "", due: null };
+  const row = Object.assign({}, cur, { title: title || cur.title }, patch, { id });
+  const { error } = await sb.from("portal_items").upsert(row);
+  if (error) { alert("Opslaan lukt niet: " + error.message); return; }
+  S.items.set(id, row);
+  renderVis();
+}
+function renderVis() {
+  const rows = [];
+  for (const s of S.sprints) {
+    const si = S.items.get("sprint:" + s.id) || {};
+    rows.push(`<div class="row ${si.shown ? "" : "off"}">
+      <input type="checkbox" ${si.shown ? "checked" : ""} data-kind="sprint" data-ref="${esc(s.id)}" data-title="${esc(s.title || s.label)}" aria-label="Sprint zichtbaar">
+      <div class="t"><b>${esc(s.label)}</b> ${esc(s.title)}<small>${esc(s.start_date)} t/m ${esc(s.end_date)}</small></div>
+      <input type="text" value="${esc(si.note || "")}" placeholder="Toelichting voor DNLS" data-note="sprint:${esc(s.id)}" aria-label="Toelichting sprint">
+    </div>`);
+    for (const t of S.tasks.filter(t => t.sprint === s.id)) {
+      const ti = S.items.get("task:" + t.id) || {};
+      rows.push(`<div class="row sub ${ti.shown ? "" : "off"}">
+        <input type="checkbox" ${ti.shown ? "checked" : ""} data-kind="task" data-ref="${esc(t.id)}" data-title="${esc(t.title)}" aria-label="Taak zichtbaar">
+        <div class="t">${esc(ti.title || t.title)}<small>${esc(STATUS[t.status] || t.status)} · ${esc(t.track)}</small></div>
+        <input type="text" value="${esc(ti.note || "")}" placeholder="Toelichting voor DNLS" data-note="task:${esc(t.id)}" aria-label="Toelichting taak">
+      </div>`);
+    }
+  }
+  for (const e of S.events) {
+    const ei = S.items.get("event:" + e.id) || {};
+    rows.push(`<div class="row ${ei.shown ? "" : "off"}">
+      <input type="checkbox" ${ei.shown ? "checked" : ""} data-kind="event" data-ref="${esc(e.id)}" data-title="${esc(e.title)}" aria-label="Moment zichtbaar">
+      <div class="t">${esc(e.title)}<small>${esc(e.day)} · ${esc(e.kind)}</small></div>
+      <input type="text" value="${esc(ei.note || "")}" placeholder="Toelichting voor DNLS" data-note="event:${esc(e.id)}" aria-label="Toelichting moment">
+    </div>`);
+  }
+  $("vis").innerHTML = rows.join("") || '<p class="msg">Nog geen sprints op het bord.</p>';
+  $("vis").querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", () =>
+    saveItem(cb.dataset.kind, cb.dataset.ref, cb.dataset.title, { shown: cb.checked })));
+  $("vis").querySelectorAll("input[data-note]").forEach(inp => inp.addEventListener("change", () => {
+    const [kind, ref] = inp.dataset.note.split(":");
+    const cur = S.items.get(inp.dataset.note);
+    saveItem(kind, ref, cur ? cur.title : "", { note: inp.value.trim() });
+  }));
+}
+
+function renderPosts() {
+  $("posts").innerHTML = S.posts.length ? S.posts.map(p => `<div class="fb">
+    <div><span class="tag ${p.shown ? "done" : ""}">${p.shown ? "zichtbaar" : "concept"}</span> <span class="meta">${esc(p.kind)}</span></div>
+    <b>${esc(p.title)}</b>
+    ${p.body ? `<div>${esc(p.body)}</div>` : ""}
+    ${p.url ? `<div class="meta">${esc(p.url)}</div>` : ""}
+    ${p.due ? `<div class="meta">Graag vóór ${esc(p.due)}</div>` : ""}
+    <div><button class="btn ghost" type="button" data-toggle="${esc(p.id)}" data-shown="${p.shown ? "0" : "1"}">${p.shown ? "Verbergen" : "Zichtbaar maken"}</button>
+    <button class="btn danger" type="button" data-del="${esc(p.id)}">Verwijderen</button></div>
+  </div>`).join("") : '<p class="msg">Nog niets klaargezet.</p>';
+  $("posts").querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", async () => {
+    const { error } = await sb.from("portal_posts").update({ shown: b.dataset.shown === "1" }).eq("id", b.dataset.toggle);
+    if (error) alert(error.message); else load();
+  }));
+  $("posts").querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Verwijderen?")) return;
+    const { error } = await sb.from("portal_posts").delete().eq("id", b.dataset.del);
+    if (error) alert(error.message); else load();
+  }));
+}
+$("new").addEventListener("submit", async e => {
+  e.preventDefault();
+  const kind = $("n-kind").value, url = $("n-url").value.trim();
+  if (kind === "link" && !/^https:\/\//.test(url)) { $("n-msg").textContent = "Het adres moet met https:// beginnen."; return; }
+  const row = { id: kind + "-" + Date.now(), kind, title: $("n-title").value.trim(), body: $("n-body").value.trim(), url: kind === "link" ? url : "",
+    shown: $("n-shown").checked, due: kind === "vraag" && $("n-due").value ? $("n-due").value : null };
+  const { error } = await sb.from("portal_posts").insert(row);
+  if (error) { $("n-msg").textContent = "Opslaan lukt niet: " + error.message; return; }
+  $("new").reset(); $("n-kind").value = kind; $("n-shown").checked = true; $("n-msg").textContent = "Opgeslagen.";
+  load();
+});
+
+/* Toegang: per persoon een willekeurige code. De database bewaart alleen de hash, dus de link is alleen direct na het maken te zien. */
+function newCode() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789", pick = new Uint32Array(20);
+  crypto.getRandomValues(pick);
+  const chars = Array.from(pick, n => abc[n % abc.length]).join("");
+  return "dnls-" + chars.match(/.{5}/g).join("-");
+}
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+}
+function renderCodes() {
+  $("acc").innerHTML = S.codes.length ? S.codes.map(c => `<div class="acc-row">
+    <b>${esc(c.name)}</b><span class="meta">toegang sinds ${esc(new Date(c.created_at).toLocaleDateString("nl-NL"))}</span>
+    <button class="btn danger" type="button" data-revoke="${esc(c.id)}" data-name="${esc(c.name)}">Intrekken</button>
+  </div>`).join("") : '<p class="msg">Nog niemand heeft toegang.</p>';
+  $("acc").querySelectorAll("[data-revoke]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Toegang van " + b.dataset.name + " intrekken? De link werkt daarna niet meer.")) return;
+    const { error } = await sb.from("portal_codes").delete().eq("id", b.dataset.revoke);
+    if (error) alert(error.message); else load();
+  }));
+}
+$("acc-new").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("acc-name").value.trim(); if (!name) return;
+  $("acc-msg").textContent = ""; $("acc-link").hidden = true;
+  const code = newCode();
+  const { error } = await sb.from("portal_codes").insert({ name, code_hash: await sha256hex(code) });
+  if (error) { $("acc-msg").textContent = "Aanmaken lukt niet: " + error.message; return; }
+  $("acc-url").value = new URL("portal.html", location.href).href + "#code=" + code;
+  $("acc-link").hidden = false; $("acc-name").value = "";
+  $("acc-msg").textContent = "Link voor " + name + " gemaakt.";
+  load();
+});
+$("acc-copy").addEventListener("click", async () => {
+  $("acc-url").select();
+  try { await navigator.clipboard.writeText($("acc-url").value); $("acc-msg").textContent = "Gekopieerd."; }
+  catch (x) { $("acc-msg").textContent = "Kopiëren lukt niet vanzelf. Selecteer de link en kopieer hem met de hand."; }
+});
+
+function renderFb() {
+  const titleOf = id => { const p = S.posts.find(x => x.id === id); return p ? p.title : (id ? "Vraag (verwijderd)" : "Algemeen"); };
+  $("fb").innerHTML = S.fb.length ? S.fb.map(f => `<div class="fb">
+    <div class="meta">${esc(f.name)} · ${esc(new Date(f.created_at).toLocaleString("nl-NL"))} · ${esc(titleOf(f.ref))}</div>
+    <div style="white-space:pre-wrap">${esc(f.body)}</div>
+    <div><button class="btn ghost" type="button" data-done="${esc(f.id)}" data-val="${f.done ? "0" : "1"}">${f.done ? "Weer open zetten" : "Verwerkt"}</button>
+    <span class="tag ${f.done ? "done" : ""}">${f.done ? "verwerkt" : "open"}</span></div>
+  </div>`).join("") : '<p class="msg">Nog geen feedback.</p>';
+  $("fb").querySelectorAll("[data-done]").forEach(b => b.addEventListener("click", async () => {
+    const { error } = await sb.from("portal_feedback").update({ done: b.dataset.val === "1" }).eq("id", b.dataset.done);
+    if (error) alert(error.message); else load();
+  }));
+}
+
+(async () => {
+  if (!CFG.supabaseUrl || !window.supabase) { $("gate-err").textContent = "Config ontbreekt."; $("gate-err").hidden = false; return; }
+  let code = ""; try { code = sessionStorage.getItem("portal-beheer-code") || ""; } catch (e) {}
+  if (code) await open(code);
+})();
+</script>
+</body>
+</html>
