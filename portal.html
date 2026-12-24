@@ -108,10 +108,6 @@ summary .muted { font-size: 14px; }
 .work p { color: var(--muted); font-size: 15px; }
 .docs a { color: var(--ink); font-weight: 600; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
-dialog { border: 0; border-radius: 16px; padding: 28px; width: min(400px, calc(100vw - 32px)); }
-dialog::backdrop { background: rgba(16,16,16,.45); }
-dialog form { margin-top: 16px; }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
 @media (max-width: 760px) {
   .wrap { padding: 0 18px; }
@@ -132,32 +128,20 @@ dialog form { margin-top: 16px; }
     <h1>DNLS Portaal</h1>
     <p id="msg" class="muted" role="status">Even laden…</p>
     <form id="login" hidden>
-      <label>E-mailadres<input type="email" id="email" autocomplete="username" required></label>
-      <label>Wachtwoord<input type="password" id="pass" autocomplete="current-password" required></label>
+      <label>Toegangscode<input type="password" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
       <p class="err" id="err" role="alert" hidden></p>
-      <button class="btn" id="go">Inloggen</button>
-      <p class="muted" style="font-size:14px">Wachtwoord vergeten? Laat het ons weten, dan stellen we een nieuw wachtwoord in.</p>
+      <button class="btn" id="go">Openen</button>
+      <p class="muted" style="font-size:14px">Je hebt van ons een persoonlijke link gekregen. Open die, of vul hier de code uit die link in. Code kwijt? Laat het ons weten.</p>
     </form>
-    <button type="button" class="link" id="gate-out" hidden>Uitloggen</button>
   </div>
 </div>
 <div id="page" hidden></div>
-<dialog id="pw" aria-labelledby="pw-h">
-  <h2 id="pw-h">Wachtwoord wijzigen</h2>
-  <form id="pw-form">
-    <input type="email" id="pw-user" autocomplete="username" hidden>
-    <label>Nieuw wachtwoord<input type="password" id="pw-1" autocomplete="new-password" minlength="12" required></label>
-    <label>Nog een keer<input type="password" id="pw-2" autocomplete="new-password" minlength="12" required></label>
-    <p class="muted" style="font-size:14px">Minstens 12 tekens.</p>
-    <p id="pw-msg" role="alert" class="err" hidden></p>
-    <div class="foot"><button type="button" class="link" id="pw-x">Sluiten</button><button class="btn">Opslaan</button></div>
-  </form>
-</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script>
 /* Klantportaal. Deze pagina bevat geen gegevens en geen regels over wat zichtbaar is: dat bepaalt de database
-   (portal_overview in supabase/portal.sql). Met #voorbeeld ziet het team hetzelfde beeld, met de teamcode van het sprintbord. */
+   (portal_overview in supabase/portal.sql). De klant opent het portaal met een persoonlijke toegangscode, meestal via
+   een link met #code=… erachter. Met #voorbeeld ziet het team hetzelfde beeld, met de teamcode van het sprintbord. */
 const CFG = window.SPRINTBORD_CONFIG || {}, DEMO = window.PORTAL_DEMO, PREVIEW = location.hash === "#voorbeeld";
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids) {
@@ -176,12 +160,13 @@ const DAG = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const kort = d => d.getDate() + " " + MND[d.getMonth()].slice(0, 3).replace("maa", "mrt"), lang = d => d.getDate() + " " + MND[d.getMonth()];
 const days = (a, b) => Math.round((b - a) / 864e5);
 const STATUS = { todo: "Gepland", doing: "Bezig", done: "Klaar" };
+const KEY = "dnls.portaal.code";
 let sb = null, shown = "", flash = null;
 const openState = {};
 
-function screen(text, form, out) {
+function screen(text, form) {
   shown = ""; $("page").hidden = true; $("gate").hidden = false;
-  $("msg").textContent = text; $("login").hidden = !form; $("gate-out").hidden = !out;
+  $("msg").textContent = text; $("login").hidden = !form;
 }
 
 function render(data) {
@@ -205,7 +190,7 @@ function render(data) {
 
   const hero = h("header", { class: "hero" }, h("div", { class: "wrap" },
     h("div", { class: "top" }, h("b", null, "DNLS Portaal"),
-      PREVIEW || DEMO ? null : [h("button", { type: "button", class: "link", onclick: openPw }, "Wachtwoord wijzigen"), h("button", { type: "button", class: "link", onclick: logout }, "Uitloggen")]),
+      PREVIEW || DEMO ? null : h("button", { type: "button", class: "link", onclick: logout }, "Uitloggen")),
     head,
     focus && focus.note ? h("p", { class: "lead" }, focus.note) : null,
     now ? h("p", { class: "when" }, "Loopt t/m " + lang(now.b) + (left === 0 ? ", vandaag is de laatste dag." : ", nog " + left + (left === 1 ? " dag." : " dagen."))) : null,
@@ -259,7 +244,7 @@ function render(data) {
       return h("div", { class: "q" }, h("b", null, v.title),
         v.due ? h("span", { class: "due" }, "uiterlijk " + lang(pd(v.due))) : null,
         v.body ? h("p", null, v.body) : null,
-        v.answers.length ? h("ul", { class: "answers" }, v.answers.map(a => h("li", null, h("b", null, a.mine ? "Jullie" : "Het team"), " · " + kort(new Date(a.created_at)), h("p", null, a.body)))) : null,
+        (v.answers || []).length ? h("ul", { class: "answers" }, v.answers.map(a => h("li", null, h("b", null, a.mine ? "Jij" : a.name || "DNLS"), " · " + kort(new Date(a.created_at)), h("p", null, a.body)))) : null,
         h("label", { class: "reply" }, h("span", { class: "lbl" }, "Reactie"), text),
         h("div", { class: "reply-foot" }, btn, note));
     })) : null;
@@ -274,7 +259,7 @@ function render(data) {
   flash = null;
 
   $("page").replaceChildren(...[
-    PREVIEW || DEMO ? h("div", { class: "preview" }, h("div", { class: "wrap" }, DEMO ? "Voorbeeld met tekstvoorstellen. Dit is nog niet gekoppeld aan het sprintbord." : "Voorbeeld voor het team: precies dit ziet DNLS na het inloggen.")) : null,
+    PREVIEW || DEMO ? h("div", { class: "preview" }, h("div", { class: "wrap" }, DEMO ? "Voorbeeld met tekstvoorstellen. Dit is nog niet gekoppeld aan het sprintbord." : "Voorbeeld voor het team: precies dit ziet DNLS na het openen.")) : null,
     hero, h("main", { class: "wrap" }, h("div", { class: "two" }, askSec, daySec), vraagSec, news, plan, doc, fbSec)].filter(Boolean));
   $("gate").hidden = true; $("page").hidden = false;
 }
@@ -285,52 +270,72 @@ function fold(key, open, summary, ...kids) {
   return d;
 }
 
+const client = headers => window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { headers } });
+const forget = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+
+/* Geeft "ok", "denied" (geen of een ongeldige code) of "error" (database niet bereikbaar) terug. */
 async function loadPage() {
   const { data, error } = await sb.rpc(PREVIEW ? "portal_preview" : "portal_overview");
   if (error) {
-    if (shown) return; // een korte storing: laat staan wat er staat
-    if (/JWT/i.test(error.message || "")) { await sb.auth.signOut({ scope: "local" }); return screen("Je bent uitgelogd. Log opnieuw in.", true); }
-    return screen("Het portaal is nu niet bereikbaar. Probeer het later opnieuw.", false, !PREVIEW);
+    if (!shown) screen("Het portaal is nu niet bereikbaar. Probeer het later opnieuw.", false); // bij een korte storing blijft staan wat er staat
+    return "error";
   }
-  if (!data) return PREVIEW ? screen("Open eerst het sprintbord met de teamcode. Daarna werkt dit voorbeeld.") : screen("Dit account heeft geen toegang tot het portaal. Neem contact met ons op.", false, true);
+  if (!data) {
+    if (PREVIEW) screen("Open eerst het sprintbord met de teamcode. Daarna werkt dit voorbeeld.");
+    else { forget(); screen("Vul de toegangscode in die je van ons hebt gekregen.", true); }
+    return "denied";
+  }
   const key = JSON.stringify(data);
   if (key !== shown) { shown = key; render(data); }
+  return "ok";
 }
-async function logout() { await sb.auth.signOut({ scope: "local" }); location.reload(); }
-function openPw() { $("pw-form").reset(); $("pw-msg").hidden = true; sb.auth.getSession().then(({ data }) => { $("pw-user").value = data.session ? data.session.user.email : ""; }); $("pw").showModal(); }
+function enter(code) {
+  try { localStorage.setItem(KEY, code); } catch (e) {}
+  sb = client({ "x-portal-code": code });
+  return loadPage();
+}
+function logout() { forget(); location.reload(); }
 
-$("gate-out").addEventListener("click", logout);
-$("pw-x").addEventListener("click", () => $("pw").close());
 $("login").addEventListener("submit", async e => {
-  e.preventDefault(); $("go").disabled = true; $("err").hidden = true;
-  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
-  $("go").disabled = false;
-  if (error) {
-    $("err").textContent = error.status === 400 ? "E-mailadres of wachtwoord klopt niet." : error.status === 429 ? "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw." : "Inloggen lukt nu niet. Probeer het later opnieuw.";
-    $("err").hidden = false; return;
+  e.preventDefault();
+  const code = $("code").value.trim(); if (!code) return;
+  $("code").value = ""; $("err").hidden = true;
+  if (DEMO) {
+    if (code !== DEMO.code) return refuse("denied");
+    try { sessionStorage.setItem("demo-ok", "1"); } catch (x) {}
+    return render(DEMO);
   }
-  $("pass").value = ""; loadPage();
+  $("go").disabled = true;
+  const result = await enter(code);
+  $("go").disabled = false;
+  if (result !== "ok") refuse(result);
 });
-$("pw-form").addEventListener("submit", async e => {
-  e.preventDefault(); const m = $("pw-msg"), say = t => { m.textContent = t; m.hidden = false; };
-  if ($("pw-1").value !== $("pw-2").value) return say("De twee wachtwoorden zijn niet gelijk.");
-  const { error } = await sb.auth.updateUser({ password: $("pw-1").value });
-  if (!error) { $("pw").close(); return; }
-  say(error.code === "same_password" ? "Kies een ander wachtwoord dan het huidige." : error.code === "weak_password" ? "Dit wachtwoord is te zwak. Kies een langer wachtwoord." : error.code === "reauthentication_needed" ? "Log uit en opnieuw in, en probeer het dan nog een keer." : "Opslaan lukt niet. Probeer het later opnieuw.");
-});
+function refuse(result) {
+  $("login").hidden = false;
+  $("err").textContent = result === "denied" ? "Die code klopt niet. Controleer de link die je van ons hebt gekregen." : "Openen lukt nu niet. Probeer het later opnieuw.";
+  $("err").hidden = false;
+}
 window.addEventListener("hashchange", () => location.reload());
 
 (async () => {
-  if (DEMO) return render(DEMO);
+  if (DEMO) {
+    /* Voorbeeldpagina: de stap met de toegangscode is nagebootst. De code staat in de broncode en beschermt niets. */
+    let ok = !DEMO.code; try { ok = ok || sessionStorage.getItem("demo-ok") === "1"; } catch (e) {}
+    return ok ? render(DEMO) : screen("Vul de toegangscode in die je van ons hebt gekregen.", true);
+  }
   if (!CFG.supabaseUrl || !window.supabase) return screen("Het portaal is nu niet bereikbaar. Probeer het later opnieuw.");
   if (PREVIEW) {
     let code = ""; try { code = localStorage.getItem("dnls.code") || ""; } catch (e) {}
-    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { headers: { "x-team-code": code } } });
+    sb = client({ "x-team-code": code });
     await loadPage();
   } else {
-    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { storageKey: "dnls.portaal", detectSessionInUrl: false } });
-    const { data } = await sb.auth.getSession();
-    if (data.session) await loadPage(); else screen("Log in om de stand van zaken te bekijken.", true);
+    /* Een link met #code=… vult de code vanzelf in. Daarna verdwijnt hij uit de adresbalk en onthoudt de browser hem. */
+    let code = "";
+    const m = /^#code=(.+)$/.exec(location.hash);
+    if (m) { try { code = decodeURIComponent(m[1]).trim(); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); }
+    if (!code) { try { code = localStorage.getItem(KEY) || ""; } catch (e) {} }
+    if (code) { if (await enter(code) === "denied") refuse("denied"); } else screen("Vul de toegangscode in die je van ons hebt gekregen.", true);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && shown) loadPage(); });
 })();

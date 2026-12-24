@@ -37,6 +37,13 @@ textarea { resize: vertical; min-height: 64px; }
 .fb .meta { color:var(--muted); font-size:13px; }
 .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:99px; background:var(--tint); color:var(--accent-text); }
 .tag.done { background:#e4f3ea; color:var(--ok); }
+.acc-form { display:flex; gap:10px; align-items:flex-end; margin-top:10px; }
+.acc-form .field { flex:1; margin:0; }
+.acc-form input { flex:1; }
+.acc-row { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+.acc-row .meta { color:var(--muted); font-size:13px; margin-right:auto; }
+#acc { margin-top:12px; }
+[hidden] { display:none !important; }
 .hidden { display:none !important; }
 </style>
 </head>
@@ -49,6 +56,21 @@ textarea { resize: vertical; min-height: 64px; }
     <h2>Zichtbaar voor DNLS</h2>
     <p class="msg">Vink een sprint aan om hem te tonen. Een taak is alleen zichtbaar als zijn sprint ook aan staat. Status en datums komen uit het bord; de titel en toelichting hieronder zijn de tekst voor DNLS.</p>
     <div id="vis"></div>
+  </div>
+
+  <div class="card">
+    <h2>Toegang voor DNLS</h2>
+    <p class="msg">Iedereen bij DNLS krijgt een eigen link. Daar zit een persoonlijke code in; een account of wachtwoord is niet nodig. Geef nooit de teamcode van het bord aan DNLS.</p>
+    <form id="acc-new" class="acc-form">
+      <div class="field"><span class="lbl">Naam (staat bij hun feedback)</span><input type="text" id="acc-name" maxlength="80" required></div>
+      <button class="btn" type="submit">Link maken</button>
+    </form>
+    <div id="acc-link" hidden>
+      <p class="msg"><b>Kopieer deze link nu en stuur hem persoonlijk door.</b> Hij is hierna niet meer op te vragen; maak dan een nieuwe.</p>
+      <div class="acc-form"><input type="text" id="acc-url" readonly aria-label="Persoonlijke link"><button class="btn ghost" type="button" id="acc-copy">Kopieer</button></div>
+    </div>
+    <p class="msg" id="acc-msg"></p>
+    <div id="acc"></div>
   </div>
 
   <div class="grid">
@@ -97,7 +119,7 @@ let sb = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const STATUS = { todo: "Te doen", doing: "Bezig", review: "Review", done: "Klaar" };
-let S = { sprints: [], tasks: [], events: [], items: new Map(), posts: [], fb: [] };
+let S = { sprints: [], tasks: [], events: [], items: new Map(), posts: [], fb: [], codes: [] };
 
 function client(code) {
   return window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
@@ -122,18 +144,19 @@ $("gate-form").addEventListener("submit", async e => {
 $("out").addEventListener("click", () => { try { sessionStorage.removeItem("portal-beheer-code"); } catch (e) {} location.reload(); });
 
 async function load() {
-  const [sp, ta, ev, it, po, fb] = await Promise.all([
+  const [sp, ta, ev, it, po, fb, co] = await Promise.all([
     sb.from("sprints").select("*").order("start_date"),
     sb.from("tasks").select("*").neq("sprint", "_canvas").order("sort_order"),
     sb.from("events").select("*").order("day"),
     sb.from("portal_items").select("*"),
     sb.from("portal_posts").select("*").order("created_at", { ascending: false }),
-    sb.from("portal_feedback").select("*").order("created_at", { ascending: false })
+    sb.from("portal_feedback").select("*").order("created_at", { ascending: false }),
+    sb.from("portal_codes").select("id, name, created_at").order("created_at")
   ]);
-  const err = [sp, ta, ev, it, po, fb].find(x => x.error);
+  const err = [sp, ta, ev, it, po, fb, co].find(x => x.error);
   if (err) { $("vis").textContent = "Laden lukt niet: " + err.error.message; return; }
-  S = { sprints: sp.data, tasks: ta.data, events: ev.data, items: new Map(it.data.map(r => [r.id, r])), posts: po.data, fb: fb.data };
-  renderVis(); renderPosts(); renderFb();
+  S = { sprints: sp.data, tasks: ta.data, events: ev.data, items: new Map(it.data.map(r => [r.id, r])), posts: po.data, fb: fb.data, codes: co.data };
+  renderVis(); renderPosts(); renderFb(); renderCodes();
 }
 
 async function saveItem(kind, ref, title, patch) {
@@ -210,6 +233,46 @@ $("new").addEventListener("submit", async e => {
   if (error) { $("n-msg").textContent = "Opslaan lukt niet: " + error.message; return; }
   $("new").reset(); $("n-kind").value = kind; $("n-shown").checked = true; $("n-msg").textContent = "Opgeslagen.";
   load();
+});
+
+/* Toegang: per persoon een willekeurige code. De database bewaart alleen de hash, dus de link is alleen direct na het maken te zien. */
+function newCode() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789", pick = new Uint32Array(20);
+  crypto.getRandomValues(pick);
+  const chars = Array.from(pick, n => abc[n % abc.length]).join("");
+  return "dnls-" + chars.match(/.{5}/g).join("-");
+}
+async function sha256hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+}
+function renderCodes() {
+  $("acc").innerHTML = S.codes.length ? S.codes.map(c => `<div class="acc-row">
+    <b>${esc(c.name)}</b><span class="meta">toegang sinds ${esc(new Date(c.created_at).toLocaleDateString("nl-NL"))}</span>
+    <button class="btn danger" type="button" data-revoke="${esc(c.id)}" data-name="${esc(c.name)}">Intrekken</button>
+  </div>`).join("") : '<p class="msg">Nog niemand heeft toegang.</p>';
+  $("acc").querySelectorAll("[data-revoke]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Toegang van " + b.dataset.name + " intrekken? De link werkt daarna niet meer.")) return;
+    const { error } = await sb.from("portal_codes").delete().eq("id", b.dataset.revoke);
+    if (error) alert(error.message); else load();
+  }));
+}
+$("acc-new").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("acc-name").value.trim(); if (!name) return;
+  $("acc-msg").textContent = ""; $("acc-link").hidden = true;
+  const code = newCode();
+  const { error } = await sb.from("portal_codes").insert({ name, code_hash: await sha256hex(code) });
+  if (error) { $("acc-msg").textContent = "Aanmaken lukt niet: " + error.message; return; }
+  $("acc-url").value = new URL("portal.html", location.href).href + "#code=" + code;
+  $("acc-link").hidden = false; $("acc-name").value = "";
+  $("acc-msg").textContent = "Link voor " + name + " gemaakt.";
+  load();
+});
+$("acc-copy").addEventListener("click", async () => {
+  $("acc-url").select();
+  try { await navigator.clipboard.writeText($("acc-url").value); $("acc-msg").textContent = "Gekopieerd."; }
+  catch (x) { $("acc-msg").textContent = "Kopiëren lukt niet vanzelf. Selecteer de link en kopieer hem met de hand."; }
 });
 
 function renderFb() {

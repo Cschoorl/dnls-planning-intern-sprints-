@@ -1,17 +1,40 @@
 -- Klantportaal: tabellen en toegang.
 -- Draai dit in Supabase > SQL Editor, na schema.sql. Het script is herhaalbaar en wijzigt niets aan de bestaande tabellen.
 --
--- De klant logt in met een eigen account (Supabase Auth) en krijgt nooit rechten op de tabellen van het bord.
--- De enige ingang is portal_overview(). Die geeft alleen terug wat het team op "zichtbaar" heeft gezet.
+-- De klant opent het portaal met een eigen toegangscode (geen account, geen wachtwoord) en krijgt nooit rechten op
+-- de tabellen van het bord. De code is een andere dan de teamcode en geeft alleen toegang tot portal_overview().
+-- Die functie geeft alleen terug wat het team op "zichtbaar" heeft gezet.
 -- Titels en teksten komen uit portal_items, niet van het bord: een interne titel of notitie lekt dus niet mee.
 
--- Wie mag inloggen op het portaal. Niet bereikbaar via de API.
-create table if not exists public.portal_members (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  name    text not null default ''
+-- Wie het portaal mag openen: per persoon een eigen code. Hier staat alleen de hash; de code zelf staat nergens.
+-- Het team maakt codes aan en trekt ze in op portal-beheer.html (met de teamcode). Een klant kan deze tabel niet lezen.
+create table if not exists public.portal_codes (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null check (length(btrim(name)) between 1 and 80),
+  code_hash  text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),  -- sha256 van de code, als hex
+  created_at timestamptz not null default now()
 );
-alter table public.portal_members enable row level security;
-revoke all on public.portal_members from anon, authenticated;
+alter table public.portal_codes enable row level security;
+revoke all on public.portal_codes from anon, authenticated;
+grant select, insert, delete on public.portal_codes to anon, authenticated;
+drop policy if exists portal_codes_code on public.portal_codes;
+create policy portal_codes_code on public.portal_codes
+  for all to anon, authenticated
+  using ((select public.has_access())) with check ((select public.has_access()));
+
+-- Bij welke portaalcode hoort dit verzoek? De pagina stuurt de code mee als header x-portal-code. Geen of een onbekende code: null.
+create or replace function public.portal_who()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.id from public.portal_codes c
+  where c.code_hash = encode(sha256(convert_to(coalesce(
+    nullif(current_setting('request.headers', true), '')::json ->> 'x-portal-code', ''), 'UTF8')), 'hex');
+$$;
+revoke all on function public.portal_who() from public, anon, authenticated;
 
 -- Wat de klant ziet van sprints, taken en momenten. Geen rij, of shown = false: niet zichtbaar.
 create table if not exists public.portal_items (
@@ -45,7 +68,7 @@ alter table public.portal_posts add column if not exists due date;
 -- Feedback van DNLS: op een vraag van het team, of algemeen. Alleen het team leest dit.
 create table if not exists public.portal_feedback (
   id         uuid primary key default gen_random_uuid(),
-  user_id    uuid not null references auth.users (id) on delete cascade,
+  code_id    uuid references public.portal_codes (id) on delete set null,  -- blijft staan als de code wordt ingetrokken
   name       text not null default '',
   ref        text not null default '',   -- id van een vraag in portal_posts, of leeg voor algemene feedback
   body       text not null check (length(btrim(body)) between 1 and 4000),
@@ -60,7 +83,7 @@ create policy portal_feedback_code on public.portal_feedback
   for all to anon, authenticated
   using ((select public.has_access())) with check ((select public.has_access()));
 
--- Het team vult deze tabellen met de SQL Editor (zie README); er is geen beheerpagina.
+-- Het team vult deze tabellen op portal-beheer.html, of met de SQL Editor (zie README).
 alter table public.portal_items enable row level security;
 alter table public.portal_posts enable row level security;
 grant select, insert, update, delete on public.portal_items, public.portal_posts to anon, authenticated;
@@ -113,7 +136,7 @@ as $$
       select jsonb_agg(jsonb_build_object(
         'id', p.id, 'title', p.title, 'body', p.body, 'due', p.due, 'created_at', p.created_at,
         'answers', coalesce((
-          select jsonb_agg(jsonb_build_object('name', f.name, 'body', f.body, 'created_at', f.created_at, 'mine', f.user_id = (select auth.uid())) order by f.created_at)
+          select jsonb_agg(jsonb_build_object('name', f.name, 'body', f.body, 'created_at', f.created_at, 'mine', coalesce(f.code_id = (select public.portal_who()), false)) order by f.created_at)
           from public.portal_feedback f where f.ref = p.id), '[]'::jsonb)
       ) order by p.due nulls last, p.created_at)
       from public.portal_posts p where p.kind = 'vraag' and p.shown), '[]'::jsonb)
@@ -121,28 +144,30 @@ as $$
 $$;
 revoke all on function public.portal_data() from public, anon, authenticated;
 
--- Feedback sturen. Alleen voor leden van het portaal; een vraag moet bestaan en zichtbaar zijn.
+-- Feedback sturen. Alleen met een geldige portaalcode; een vraag moet bestaan en zichtbaar zijn.
 create or replace function public.portal_feedback_send(p_ref text, p_body text)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  who uuid := public.portal_who();
 begin
-  if not exists (select 1 from public.portal_members m where m.user_id = (select auth.uid())) then
+  if who is null then
     raise exception 'geen toegang' using errcode = '42501';
   end if;
   if p_ref <> '' and not exists (select 1 from public.portal_posts p where p.id = p_ref and p.kind = 'vraag' and p.shown) then
     raise exception 'onbekende vraag' using errcode = '22023';
   end if;
-  insert into public.portal_feedback (user_id, name, ref, body)
-  select m.user_id, m.name, p_ref, btrim(p_body) from public.portal_members m where m.user_id = (select auth.uid());
+  insert into public.portal_feedback (code_id, name, ref, body)
+  select c.id, c.name, coalesce(p_ref, ''), btrim(p_body) from public.portal_codes c where c.id = who;
 end;
 $$;
 revoke all on function public.portal_feedback_send(text, text) from public, anon, authenticated;
-grant execute on function public.portal_feedback_send(text, text) to authenticated;
+grant execute on function public.portal_feedback_send(text, text) to anon, authenticated;
 
--- Voor de klant: alleen met een account dat in portal_members staat. Anders komt er niets terug.
+-- Voor de klant: alleen met een geldige portaalcode. Anders komt er niets terug.
 create or replace function public.portal_overview()
 returns jsonb
 language sql
@@ -150,12 +175,12 @@ stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('name', m.name) || public.portal_data()
-  from public.portal_members m
-  where m.user_id = (select auth.uid());
+  select jsonb_build_object('name', c.name) || public.portal_data()
+  from public.portal_codes c
+  where c.id = public.portal_who();
 $$;
 revoke all on function public.portal_overview() from public, anon, authenticated;
-grant execute on function public.portal_overview() to authenticated;
+grant execute on function public.portal_overview() to anon, authenticated;
 
 -- Voor het team: precies hetzelfde beeld, met de teamcode.
 create or replace function public.portal_preview()
@@ -170,9 +195,8 @@ $$;
 revoke all on function public.portal_preview() from public, anon, authenticated;
 grant execute on function public.portal_preview() to anon, authenticated;
 
--- Iemand toegang geven. Maak eerst het account aan: Authentication > Users > Add user > Create new user,
--- met een lang wachtwoord en "Auto Confirm User" aan. Draai daarna, met het juiste adres en de juiste naam:
---   insert into public.portal_members (user_id, name)
---   select id, 'Voornaam' from auth.users where email = 'naam@voorbeeld.nl'
---   on conflict (user_id) do update set name = excluded.name;
--- Toegang intrekken: verwijder de gebruiker onder Authentication > Users.
+-- Iemand toegang geven: open portal-beheer.html, vul bij "Toegang voor DNLS" een naam in en stuur de link door die je krijgt.
+-- Zonder die pagina kan het ook hier. Kies een lange, willekeurige code; er zit geen rem op het aantal pogingen.
+--   insert into public.portal_codes (name, code_hash)
+--   values ('Voornaam', encode(sha256(convert_to('LANGE-WILLEKEURIGE-CODE', 'UTF8')), 'hex'));
+-- Toegang intrekken: verwijder de rij uit portal_codes (of klik op Intrekken in het beheer). Eerdere feedback blijft staan.
