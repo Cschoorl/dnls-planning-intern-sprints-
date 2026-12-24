@@ -78,7 +78,7 @@ De beginversie staat in `flows.json`. Alles wat iemand aanpast, staat als eigen 
 
 ## Klantportaal
 
-Op `portal.html` ziet DNLS het sprintbord zoals het team het ziet: de sprints die open staan, met uitleg, voortgang en de taken per status. Alleen om te lezen. Er is een extra pagina "Berichten en feedback", waar DNLS op vragen reageert en feedback stuurt. De agenda staat er niet in; per open sprint zien ze wel de momenten van die sprint.
+Op `portal.html` ziet DNLS het sprintbord zoals het team het ziet: de sprints die open staan, met uitleg, voortgang en de taken per status. Alleen om te lezen. Er is een extra pagina "Berichten en feedback", waar DNLS op vragen reageert en feedback stuurt. Taken in het spoor "Nodig van DNLS" staan daar ook, per sprint, en niet op het bord of in de voortgang van het portaal. Op ons eigen bord blijven ze gewoon staan. De agenda staat er niet in; per open sprint zien ze wel de momenten van die sprint.
 
 **Sprints op slot.** Van een sprint die nog niet open staat, ziet DNLS alleen naam, titel en datums. Het team zet een sprint open onder "Beheer" > "Sprints voor DNLS"; er gaat niets vanzelf open.
 

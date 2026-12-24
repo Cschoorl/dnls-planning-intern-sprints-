@@ -183,6 +183,16 @@ details.fold > summary:hover { color: var(--ink); }
 .uitleg details.fold > summary:hover { border-color: var(--muted); }
 .uitleg details.fold > p { margin: 14px 0 4px; }
 .head .uitleg p { white-space: pre-line; overflow-wrap: anywhere; max-width: 76ch; line-height: 1.55; }
+.need { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.need + .need { margin-top: 10px; }
+.need-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.need-h .n { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.need ul { list-style: none; margin: 0; padding: 0; }
+.need li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.need-t { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.need-t small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.need li.done .need-t { color: var(--muted); }
+.need-s { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 12px; color: var(--muted); }
 .card { cursor: default; }
 .card:hover { border-color: var(--line); }
 .t { cursor: default; }
@@ -301,7 +311,10 @@ const sprintState = s => today > pd(s.end) ? "past" : today >= pd(s.start) ? "no
 const spById = id => SP.find(s => s.id === id);
 const stOf = t => STATUS[t.status] ? t.status : "todo";
 const trOf = t => TRACKS[t.track] ? t.track : "overig";
-const tasksOf = id => TASKS.filter(t => t.sprint === id);
+/* Wat de klant zelf moet aanleveren (spoor dnls) staat bij Berichten en feedback, niet tussen het werk van het team op het bord. */
+const tasksOf = id => TASKS.filter(t => t.sprint === id && t.track !== "dnls");
+const needsOf = id => TASKS.filter(t => t.sprint === id && t.track === "dnls");
+const openNeeds = () => SP.filter(s => s.open).flatMap(s => needsOf(s.id)).filter(t => stOf(t) !== "done").length;
 function go(view, sprint) { ui.view = view; if (sprint) ui.sprint = sprint; render(); }
 
 /* De gegevens uit de database in dezelfde vorm als het bord ze gebruikt. Onbekende of kapotte rijen vallen af. */
@@ -318,8 +331,9 @@ function take(data) {
 }
 
 function renderTabs() {
+  const todo = VRAGEN.length + openNeeds();
   $("tabs").replaceChildren(...Object.keys(VIEWS).map(v => h("button", { type: "button", "aria-pressed": String(ui.view === v), onclick: () => go(v) },
-    VIEWS[v], v === "contact" && VRAGEN.length ? h("span", { class: "cnt", title: "Vragen aan jullie" }, VRAGEN.length) : null)));
+    VIEWS[v], v === "contact" && todo ? h("span", { class: "cnt", title: "Vragen en punten voor jullie" }, todo) : null)));
 }
 /* Een sprint op slot toont alleen naam, titel en datums; meer geeft de database er ook niet over door. */
 function lockIcon() {
@@ -346,7 +360,7 @@ function renderHead() {
   const head = $("head"), s = spById(ui.sprint);
   head.hidden = false;
   if (ui.view === "contact") return head.replaceChildren(h("div", { class: "head-main" }, h("h2", null, "Berichten en feedback"),
-    h("p", { class: "doel" }, "Vragen van ons aan jullie, het laatste nieuws en ruimte voor jullie feedback.")));
+    h("p", { class: "doel" }, "Wat we per sprint van jullie nodig hebben, onze vragen, het laatste nieuws en ruimte voor jullie feedback.")));
   if (!s) { head.hidden = true; return; }
   const state = sprintState(s);
   const ev = EVENTS.filter(e => pd(e.d) >= pd(s.start) && pd(e.d) <= pd(s.end)).sort((a, b) => pd(a.d) - pd(b.d));
@@ -416,6 +430,19 @@ async function sendFb(ref, text, btn, note) {
   text.value = ""; flash = { ref, text: "Verstuurd. Dank je wel, het team leest het." };
   shown = ""; loadPage();
 }
+function renderNeeds() {
+  const per = SP.filter(s => s.open).map(s => [s, needsOf(s.id)]).filter(g => g[1].length);
+  if (!per.length) return null;
+  return h("div", { class: "panel", id: "nodig" }, h("h3", null, "Nodig van DNLS"), per.map(([s, items]) => {
+    const done = items.filter(t => stOf(t) === "done").length;
+    return h("section", { class: "need", "aria-label": s.label },
+      h("div", { class: "need-h" }, h("b", null, s.label), h("span", { class: "muted" }, s.title), h("span", { class: "n" }, done + " van " + items.length + " klaar")),
+      h("ul", null, [...items.filter(t => stOf(t) !== "done"), ...items.filter(t => stOf(t) === "done")].map(t => { const st = stOf(t);
+        return h("li", { class: st }, h("span", { class: "need-t" }, t.title || "Naamloze taak",
+          t.subs ? h("small", null, t.subsDone + "/" + t.subs + " onderdelen") : null),
+          h("span", { class: "need-s" }, h("i", { class: "dot " + st }), STATUS[st])); })));
+  }));
+}
 function renderContact() {
   const updates = POSTS.filter(p => p && p.kind === "update" && p.body), docs = POSTS.filter(p => p && p.kind === "link" && /^https:\/\//.test(p.url));
   const post = p => [h("p", { class: "post" }, p.body), h("p", { class: "muted" }, fmtStamp(p.created_at))];
@@ -443,7 +470,7 @@ function renderContact() {
   const doc = docs.length ? h("div", { class: "panel" }, h("h3", null, "Documenten en links"),
     h("ul", { class: "docs" }, docs.map(p => h("li", null, h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer" }, p.title || p.url), p.body ? h("p", { class: "muted" }, p.body) : null)))) : null;
   flash = null;
-  return h("div", { class: "panels" }, h("div", null, vragen, fb), h("div", null, news, doc));
+  return h("div", { class: "panels" }, h("div", null, renderNeeds(), vragen, fb), h("div", null, news, doc));
 }
 
 function render() {
